@@ -6,7 +6,7 @@ import WorkflowShowcase from "./WorkflowShowcase.jsx";
 import DomainMarquee from "./DomainMarquee.jsx";
 import About from "../About/About.jsx";
 import Contact from "../Contact/Contact.jsx";
-import More from "../more/More.jsx";
+import More from "../more/more.jsx";
 
 function LandingPage() {
   const lenis = useLenis();
