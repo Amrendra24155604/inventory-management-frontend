@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaEdit, FaTrashAlt, FaTimes } from "react-icons/fa";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { authenticatedFetch } from "../../utils/auth.js";
 
 export default function AdminProductPage({ menuOpen = false }) {
@@ -243,23 +243,16 @@ export default function AdminProductPage({ menuOpen = false }) {
   };
 
   return (
-    <div className="min-h-screen bg-transparent dark:bg-transparent text-slate-900 dark:text-slate-50 px-4 py-8 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Decorative Blobs */}
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -top-16 -left-24 h-44 w-44 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/30" />
-        <div className="absolute -bottom-20 -right-28 h-48 w-48 rounded-full bg-indigo-300/30 blur-3xl dark:bg-indigo-600/30" />
-      </div>
-
-      <div className={`relative z-10 transition-all duration-300 ${menuOpen ? "blur-sm scale-[0.98]" : ""}`}>
+    <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-50 px-4 pt-8 pb-28 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div className={`max-w-6xl mx-auto relative z-10 transition-all duration-300 ${menuOpen ? "blur-sm scale-[0.98]" : ""}`}>
         {/* Title */}
-        <div className="flex flex-col items-center mb-8 sm:mb-10">
-          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-rose-500 font-mono mb-2">
-            Admin Control
-          </span>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-center text-slate-900 dark:text-white font-display">
-            Product <span className="bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">Management</span>
+        <div className="mb-8 sm:mb-10">
+          <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
+            Product Management
           </h1>
-          <div className="h-0.5 w-12 bg-gradient-to-r from-sky-400 to-indigo-500 rounded-full mt-3.5" />
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Add, edit, restock, and manage lab components and photos.
+          </p>
         </div>
 
         {/* Error Message */}
@@ -278,10 +271,8 @@ export default function AdminProductPage({ menuOpen = false }) {
 
         {/* Products List */}
         <div className="mb-10">
-          <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 text-center text-slate-900 dark:text-white font-display">
-            <span className="bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
-              All Products
-            </span>
+          <h2 className="text-xl sm:text-2xl font-bold mb-6 text-slate-900 dark:text-white font-display">
+            All Products
           </h2>
 
           {isInitialLoading && products.length === 0 ? (
@@ -761,7 +752,7 @@ export default function AdminProductPage({ menuOpen = false }) {
 
 // import { useEffect, useState } from "react";
 // import { FaEdit, FaTrashAlt } from "react-icons/fa";
-// import { AnimatePresence, motion } from "framer-motion";
+// import { AnimatePresence, motion } from "motion/react";
 
 
 // export default function AdminProductPage({ menuOpen = false }) {

@@ -1,6 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { FaSearch, FaTimes, FaUsers } from "react-icons/fa";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { MagicCard } from "@/components/ui/magic-card";
+import { BlurFade } from "@/components/ui/blur-fade";
 
 const domainOptions = [
   "Web Development",
@@ -27,7 +31,7 @@ function Teams() {
     }
   });
   const [selectedTeam, setSelectedTeam] = useState(domainOptions[0]);
-  const [user, setUser] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     authenticatedFetch(`${API_PORT}/api/v1/auth/teams`)
@@ -40,115 +44,201 @@ function Teams() {
           } catch {}
         }
       })
-      .catch(() => { });
+      .catch(() => {});
 
     authenticatedFetch(`${API_PORT}/api/v1/auth/current-user`, {
       method: "POST",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) setUser(data.data);
-      })
-      .catch(() => { });
+    }).catch(() => {});
   }, [API_PORT]);
 
-  return (
-    <main className="min-h-screen bg-transparent dark:bg-transparent">
-      <div className="max-w-6xl mx-auto px-3 py-6 sm:px-4 sm:py-8 lg:px-8 overflow-hidden">
-        <div className="relative">
-          {/* soft gradient blobs – keep them inside, reduce size */}
-          <div className="pointer-events-none absolute -top-16 -left-12 h-28 w-28 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/30" />
-          <div className="pointer-events-none absolute -bottom-16 -right-12 h-32 w-32 rounded-full bg-indigo-300/30 blur-3xl dark:bg-indigo-600/30" />
+  const members = useMemo(() => {
+    const list = teams[selectedTeam] || [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (m) =>
+        m.name?.toLowerCase().includes(q) ||
+        m.email?.toLowerCase().includes(q) ||
+        String(m.rollNumber || "")
+          .toLowerCase()
+          .includes(q)
+    );
+  }, [teams, selectedTeam, searchQuery]);
 
-          <div className="flex flex-col items-center mb-6 sm:mb-8">
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-sky-500 font-mono mb-2">
-              Workspace Teams
-            </span>
-            <h2 className="relative text-2xl sm:text-3xl md:text-4xl font-extrabold text-center text-slate-900 dark:text-white font-display">
-              Explore our{" "}
-              <span className="bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
-                teams
-              </span>
-            </h2>
-            <div className="h-0.5 w-12 bg-gradient-to-r from-sky-400 to-indigo-500 rounded-full mt-3.5" />
+  return (
+    <main className="min-h-screen bg-transparent px-4 pt-8 pb-28 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {/* Header */}
+        <BlurFade
+          delay={0.04}
+          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4"
+        >
+          <div>
+            <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
+              Lab Teams
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Browse IoT Labs members by engineering or creative domain.
+            </p>
           </div>
 
-          {/* domain chips */}
-          <div className="relative flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
-            {domainOptions.map((domain) => (
+          {/* Search */}
+          <div className="relative w-full sm:w-72">
+            <FaSearch
+              className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name or roll no..."
+              aria-label="Search team members"
+              className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </BlurFade>
+
+        {/* Sliding Domain Filter Pills */}
+        <div
+          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Filter by domain team"
+        >
+          {domainOptions.map((domain) => {
+            const isActive = selectedTeam === domain;
+            const count = (teams[domain] || []).length;
+
+            return (
               <button
                 key={domain}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setSelectedTeam(domain)}
-                className={`px-4 py-2 rounded-full text-[11px] sm:text-sm font-semibold tracking-wide transition-all duration-300 hover:scale-[1.05] active:scale-95 shadow-sm ${selectedTeam === domain
-                  ? "bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-lg shadow-sky-500/25"
-                  : "backdrop-blur-md bg-white/60 text-slate-700 border border-slate-200 hover:bg-sky-500/5 hover:border-sky-500/30 dark:bg-slate-900/40 dark:text-slate-200 dark:border-slate-800 dark:hover:bg-sky-500/10 dark:hover:border-sky-500/30"
-                  }`}
+                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  isActive
+                    ? "text-white border-transparent"
+                    : "bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
               >
-                {domain}
+                {isActive && (
+                  <motion.span
+                    layoutId="teams-domain-pill"
+                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                    className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600 -z-0"
+                  />
+                )}
+                <span className="relative z-10">{domain}</span>
+                <span
+                  className={`relative z-10 px-1.5 py-0.5 rounded-full text-[11px] font-mono tabular-nums leading-none ${
+                    isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+
+        {/* Members Grid */}
+        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#090d16]/90 backdrop-blur-xl p-5 sm:p-8 shadow-sm">
+          <div className="flex items-center justify-between gap-3 mb-6">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
+              {selectedTeam}
+            </h2>
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+              <FaUsers className="w-3.5 h-3.5" aria-hidden="true" />
+              {members.length} {members.length === 1 ? "member" : "members"}
+            </span>
           </div>
 
-          {selectedTeam && (
-            <section className="relative backdrop-blur-xl bg-white/70 dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl sm:rounded-3xl shadow-xl px-4 py-6 sm:px-8 sm:py-8 transition-colors duration-500">
-              <h3 className="text-lg sm:text-2xl font-extrabold text-center text-slate-900 dark:text-white mb-6 font-display">
-                {selectedTeam} Members
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {(teams[selectedTeam] || []).map((member) => (
-                  <Link
-                    to={`/profile/${member.rollNumber}`}
+          {members.length === 0 ? (
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              {searchQuery
+                ? `No members in ${selectedTeam} match "${searchQuery}".`
+                : "No members have completed their profile in this team yet."}
+            </div>
+          ) : (
+            <motion.div
+              layout
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+            >
+              <AnimatePresence mode="popLayout">
+                {members.map((member) => (
+                  <motion.div
                     key={member.rollNumber}
-                    className="group backdrop-blur-md bg-white/40 dark:bg-slate-950/20 border border-slate-200/50 dark:border-slate-850/40 p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-xl hover:shadow-sky-500/5 hover:-translate-y-1.5 hover:border-sky-500/30 dark:hover:border-sky-500/30 transition-all duration-300 flex items-center sm:flex-col sm:text-center gap-4"
+                    layout
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <div className="relative flex-shrink-0 w-14 h-14 sm:w-20 sm:h-20 mx-0 sm:mx-auto">
-                      <img
-                        src={
-                          member.avatarUrl ||
-                          member.photoUrl ||
-                          `https://ui-avatars.com/api/?name=${member.username?.charAt(
-                            0
-                          )}&background=0ea5e9&color=fff`
-                        }
-                        alt={member.name || "Avatar"}
-                        className="w-full h-full rounded-full object-cover border-2 border-sky-400 group-hover:border-indigo-500 transition"
-                      />
-                      <div className="absolute inset-0 rounded-full ring-2 ring-white/70 dark:ring-slate-950/80" />
+                    <Link
+                      to={`/profile/${member.rollNumber}`}
+                      className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    >
+                      <MagicCard
+                        className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-950/60 p-5 shadow-xs hover:border-indigo-500/40 transition-colors"
+                        gradientSize={180}
+                        gradientColor="#a3e635"
+                        gradientOpacity={0.12}
+                        gradientFrom="#312e81"
+                        gradientTo="#a3e635"
+                      >
+                        <div className="flex items-center sm:flex-col sm:text-center gap-4">
+                          <div className="relative flex-shrink-0 w-14 h-14 sm:w-20 sm:h-20">
+                            <img
+                              src={
+                                member.avatarUrl ||
+                                member.photoUrl ||
+                                `https://ui-avatars.com/api/?name=${
+                                  member.username?.charAt(0) || "U"
+                                }&background=0ea5e9&color=fff`
+                              }
+                              alt={member.name || "Member avatar"}
+                              className="w-full h-full rounded-full object-cover border-2 border-sky-500/60"
+                            />
+                            {member.role === "admin" && (
+                              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-sky-600 text-white rounded-full shadow-xs">
+                                Admin
+                              </span>
+                            )}
+                          </div>
 
-                      {member.role === "admin" && (
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[9px] sm:text-[10px] bg-purple-600 text-white rounded-full shadow-sm">
-                          Admin
+                          <div className="flex-1 min-w-0 text-left sm:text-center">
+                            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
+                              {member.name}
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                              {member.email}
+                            </p>
+                            <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                              Roll {member.rollNumber}
+                            </p>
+                          </div>
                         </div>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0 sm:mt-1 text-left sm:text-center">
-                      <h4 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-50 truncate">
-                        {member.name}
-                      </h4>
-                      <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 truncate">
-                        {member.email}
-                      </p>
-                      <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                        Roll no:{" "}
-                        <span className="font-medium">
-                          {member.rollNumber}
-                        </span>
-                      </p>
-                    </div>
-                  </Link>
+                      </MagicCard>
+                    </Link>
+                  </motion.div>
                 ))}
-              </div>
-
-              {teams[selectedTeam]?.length === 0 && (
-                <p className="text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-5">
-                  No members have completed their profile in this team yet.
-                </p>
-              )}
-            </section>
+              </AnimatePresence>
+            </motion.div>
           )}
-        </div>
+        </section>
       </div>
     </main>
   );

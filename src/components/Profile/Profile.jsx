@@ -1,5 +1,24 @@
 import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { FaEdit, FaExclamationCircle, FaSave } from "react-icons/fa";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { BorderBeam } from "@/components/ui/border-beam";
+import { BlurFade } from "@/components/ui/blur-fade";
+
+const domainOptions = [
+  "Web Development",
+  "App Development",
+  "Android/Spring Boot",
+  "Internet of Things(IOT)",
+  "Competitive Programming",
+  "Machine Learning",
+  "Administration",
+  "Content Writing",
+  "Graphic Design / UIUX",
+  "Marketing & Management",
+  "Video Editing / Photography",
+];
 
 function CompleteProfile() {
   const API_PORT = import.meta.env.VITE_API_PORT;
@@ -14,26 +33,13 @@ function CompleteProfile() {
   const [photo, setPhoto] = useState(null);
   const [preview, setPreview] = useState(null);
 
-  const domainOptions = [
-    "Web Development",
-    "App Development",
-    "Android/Spring Boot",
-    "Internet of Things(IOT)",
-    "Competitive Programming",
-    "Machine Learning",
-    "Administration",
-    "Content Writing",
-    "Graphic Design / UIUX",
-    "Marketing & Management",
-    "Video Editing / Photography",
-  ];
-
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await authenticatedFetch(`${API_PORT}/api/v1/auth/current-user`, {
-          method: "POST",
-        });
+        const response = await authenticatedFetch(
+          `${API_PORT}/api/v1/auth/current-user`,
+          { method: "POST" }
+        );
         const data = await response.json();
         if (response.ok && data.data) {
           setProfileData(data.data);
@@ -49,7 +55,8 @@ function CompleteProfile() {
     fetchProfile();
   }, [API_PORT]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
     setErrorMessages([]);
     setLoading(true);
 
@@ -84,6 +91,7 @@ function CompleteProfile() {
         setProfileData(data.data);
         setIsEditing(false);
         setPreview(null);
+        toast.success("Profile updated.");
       } else {
         const messages = Array.isArray(data.errors)
           ? data.errors
@@ -111,57 +119,82 @@ function CompleteProfile() {
     : `https://ui-avatars.com/api/?name=${avatarLetter}&background=0ea5e9&color=fff&size=128&bold=true`;
 
   return (
-    <main className="min-h-screen w-full bg-transparent dark:bg-transparent flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-      <div className="relative w-full max-w-3xl">
-        {/* soft blobs */}
-        <div className="pointer-events-none absolute -top-16 -left-20 h-40 w-40 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/30" />
-        <div className="pointer-events-none absolute -bottom-16 -right-24 h-44 w-44 rounded-full bg-indigo-300/30 blur-3xl dark:bg-indigo-600/30" />
+    <main className="min-h-screen w-full flex items-center justify-center px-4 pt-8 pb-28 sm:px-6 lg:px-8">
+      <BlurFade delay={0.05} className="w-full max-w-2xl">
+        <div className="relative overflow-hidden backdrop-blur-xl bg-white/85 dark:bg-[#0a0e17]/95 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xl px-6 py-8 sm:px-9 sm:py-10">
+          <BorderBeam
+            size={140}
+            duration={10}
+            colorFrom="#312e81"
+            colorTo="#a3e635"
+          />
 
-        <div className="relative backdrop-blur-xl bg-white/70 dark:bg-slate-900/30 rounded-3xl border border-slate-200/50 dark:border-slate-800/40 shadow-xl px-4 py-6 sm:px-6 sm:py-8">
-          {isEditing ? (
-            <>
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold text-center text-slate-900 dark:text-slate-50 mb-6">
-                Complete your{" "}
-                <span className="bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
-                  profile
-                </span>
-              </h2>
+          <AnimatePresence mode="wait">
+            {isEditing ? (
+              <motion.form
+                key="edit"
+                onSubmit={handleSubmit}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-5"
+              >
+                <div className="text-center mb-4">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50 font-display">
+                    Complete your profile
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Link your KIIT roll number and domain team to borrow components.
+                  </p>
+                </div>
 
-              <div className="space-y-4 sm:space-y-5">
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-name"
+                    className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200"
+                  >
                     Full name
                   </label>
                   <input
+                    id="profile-name"
                     type="text"
                     placeholder="Your full name"
                     value={name}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-roll"
+                    className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200"
+                  >
                     Roll number
                   </label>
                   <input
+                    id="profile-roll"
                     type="text"
                     placeholder="e.g., 2205xxxxx"
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-domain"
+                    className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200"
+                  >
                     Domain
                   </label>
                   <select
+                    id="profile-domain"
                     value={domain}
                     onChange={(e) => setDomain(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
                   >
                     <option value="">Select your domain</option>
                     {domainOptions.map((option) => (
@@ -172,11 +205,15 @@ function CompleteProfile() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="profile-photo"
+                    className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200"
+                  >
                     Profile photo
                   </label>
                   <input
+                    id="profile-photo"
                     type="file"
                     accept="image/*"
                     onChange={(e) => {
@@ -185,58 +222,76 @@ function CompleteProfile() {
                       setPhoto(file);
                       setPreview(URL.createObjectURL(file));
                     }}
-                    className="w-full text-xs sm:text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sky-500 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-400 cursor-pointer text-slate-600 dark:text-slate-300"
+                    className="w-full text-xs sm:text-sm file:mr-3 file:rounded-full file:border-0 file:bg-sky-600 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-500 cursor-pointer text-slate-600 dark:text-slate-300"
                   />
                   {(preview || avatarUrl) && (
-                    <div className="mt-4 flex justify-center">
+                    <div className="pt-2 flex justify-center">
                       <img
                         src={preview || avatarUrl}
-                        alt="Preview"
-                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-sky-400 shadow-sm"
+                        alt="Profile preview"
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-sky-500 shadow-sm"
                       />
                     </div>
                   )}
                 </div>
 
-                <button
-                  onClick={handleSubmit}
-                  disabled={loading}
-                  className="w-full mt-2 inline-flex items-center justify-center rounded-full bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-sky-400 disabled:opacity-60 disabled:cursor-not-allowed transition"
-                >
-                  {loading ? "Saving..." : "Save profile"}
-                </button>
-
                 {errorMessages.length > 0 && (
-                  <div className="mt-3 space-y-1">
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/50 p-3 space-y-1"
+                  >
                     {errorMessages.map((msg, idx) => (
                       <p
                         key={idx}
-                        className="text-xs sm:text-sm text-rose-600 text-center"
+                        className="flex items-center gap-2 text-xs sm:text-sm text-rose-700 dark:text-rose-300"
                       >
-                        {msg}
+                        <FaExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                        <span>{msg}</span>
                       </p>
                     ))}
                   </div>
                 )}
-              </div>
-            </>
-          ) : (
-            <>
-              {profileData?.role === "admin" && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 via-purple-600 to-indigo-500 text-xs sm:text-sm font-semibold text-white shadow-lg ring-1 ring-purple-400/60 backdrop-blur-md">
-                  Admin
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm hover:bg-[#bef264] disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                  >
+                    <FaSave className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{loading ? "Saving..." : "Save profile"}</span>
+                  </button>
+                  {profileData?.rollNumber && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(false)}
+                      className="px-5 py-2.5 rounded-full border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </div>
-              )}
+              </motion.form>
+            ) : (
+              <motion.div
+                key="view"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col items-center text-center"
+              >
+                {profileData?.role === "admin" && (
+                  <span className="mb-3 px-3 py-1 rounded-full bg-indigo-950 dark:bg-indigo-600 text-xs font-mono font-semibold text-white">
+                    Admin
+                  </span>
+                )}
 
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold text-center text-slate-900 dark:text-slate-50 mb-7 mt-2">
-                Your{" "}
-                <span className="bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
-                  profile
-                </span>
-              </h2>
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50 font-display mb-6">
+                  Your profile
+                </h1>
 
-              <div className="flex flex-col items-center space-y-5">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-sky-400 shadow-md hover:scale-105 transition">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-sky-500 shadow-md mb-4">
                   <img
                     src={avatarUrl}
                     alt="User avatar"
@@ -244,45 +299,45 @@ function CompleteProfile() {
                   />
                 </div>
 
-                <div className="text-center space-y-1">
-                  <h3 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-50">
-                    {profileData?.name || "Unknown user"}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    {profileData?.email || "No email available"}
-                  </p>
-                </div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
+                  {profileData?.name || "Unknown user"}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                  {profileData?.email || "No email available"}
+                </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full mt-4">
-                  <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                    <h4 className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full mt-6 text-left">
+                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl">
+                    <p className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                       Roll number
-                    </h4>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-50">
+                    </p>
+                    <p className="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-50 tabular-nums">
                       {profileData?.rollNumber || "Not set"}
                     </p>
                   </div>
-                  <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                    <h4 className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl">
+                    <p className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                       Domain
-                    </h4>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-50">
+                    </p>
+                    <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                       {profileData?.domain || "Not set"}
                     </p>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleEdit}
-                  className="mt-5 inline-flex items-center justify-center rounded-full bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-sky-400 transition"
+                  className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm hover:bg-[#bef264] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
-                  Edit profile
+                  <FaEdit className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Edit profile</span>
                 </button>
-              </div>
-            </>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </div>
+      </BlurFade>
     </main>
   );
 }

@@ -222,6 +222,7 @@ const ShapeGrid = ({
     let lastTime = performance.now();
 
     const updateAnimation = (now) => {
+      if (document.hidden) return;
       requestRef.current = requestAnimationFrame(updateAnimation);
 
       const isMobile = window.innerWidth < 768;
@@ -402,9 +403,22 @@ const ShapeGrid = ({
       hoveredSquareRef.current = null;
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (requestRef.current) {
+          cancelAnimationFrame(requestRef.current);
+          requestRef.current = null;
+        }
+      } else if (!requestRef.current) {
+        lastTime = performance.now();
+        requestRef.current = requestAnimationFrame(updateAnimation);
+      }
+    };
+
     // Listen globally on window for mouse move to support pointer-events: none layout overlay
     window.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     requestRef.current = requestAnimationFrame(updateAnimation);
 
     return () => {
@@ -412,6 +426,7 @@ const ShapeGrid = ({
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
       window.removeEventListener('mousemove', handleMouseMove);
       canvas.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [direction, speed, borderColor, hoverFillColor, squareSize, shape, hoverTrailAmount]);
 

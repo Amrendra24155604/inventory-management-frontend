@@ -1,235 +1,417 @@
-// import { useState } from "react";
-// import { Typewriter } from "react-simple-typewriter";
-// import { FaPlus, FaBoxes, FaHandHolding, FaUndo, FaUsers } from "react-icons/fa";
-// import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  FaArrowRight,
+  FaBoxes,
+  FaIdBadge,
+  FaShieldAlt,
+  FaUserGraduate,
+  FaUserShield,
+} from "react-icons/fa";
+import { gsap, useGSAP, DUR, STAGGER, EASE } from "../../lib/gsap";
+import { AnimatedBeam } from "@/components/ui/animated-beam";
+import { BorderBeam } from "@/components/ui/border-beam";
+import { ShimmerButton } from "@/components/ui/shimmer-button";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { DotPattern } from "@/components/ui/dot-pattern";
+import { cn } from "@/lib/utils";
 
-// function Home() {
-//   const [menuOpen, setMenuOpen] = useState(false);
-//   const toggleMenu = () => setMenuOpen((prev) => !prev);
-
-//   return (
-//     <main className="min-h-screen bg-white dark:bg-gray-900 text-black dark:text-white relative overflow-hidden">
-//       {/* Blurable Content */}
-//       <div className={`transition duration-300 ${menuOpen ? "blur-sm scale-[0.98]" : "blur-0 scale-100"}`}>
-//         {/* Hero Section */}
-//         <section className="max-w-7xl mx-auto px-6 py-20 text-center relative z-10">
-//           <h1 className="text-4xl font-bold mb-4">
-//             <span className="text-blue-600 dark:text-blue-400">
-//               <Typewriter
-//                 words={[
-//                   "IOT LABS",
-//                   "Welcomes you to InventoryPro",
-//                   "Borrow. Build. Achieve.",
-//                   "Share , Build , Grow.",
-//                 ]}
-//                 loop={0}
-//                 cursor
-//                 cursorStyle="|"
-//                 typeSpeed={50}
-//                 deleteSpeed={50}
-//                 delaySpeed={1500}
-//               />
-//             </span>
-//           </h1>
-//           <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-//              Streamlining access to shared components so students can focus on building, experimenting, and innovating together.
-//           </p>
-//           <div className="flex justify-center gap-4">
-//             <Link to="/inventory" className="px-6 py-3 bg-blue-600 text-white rounded-full font-semibold hover:bg-blue-700 transition">
-//               Get Started
-//             </Link>
-//             <Link to="/learn" className="px-6 py-3 border border-blue-600 text-blue-600 rounded-full font-semibold hover:bg-blue-50 dark:hover:bg-gray-800 transition">
-//               Learn More
-//             </Link>
-//           </div>
-//         </section>
-//         {/* Features Section */}
-//         <section className="bg-gray-50 dark:bg-gray-800 py-16 relative z-10">
-//           <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-3 gap-10 text-center">
-//             {[
-//   {
-//     icon: <FaBoxes className=" text-blue-600 dark:text-blue-400 text-3xl mb-4" />,
-//     title: "Borrow & Return System",
-//     desc: "Easily request, borrow, and return society-owned components for your technical projects.",
-//   },
-//   {
-//     icon: <FaUndo className=" text-blue-600 dark:text-blue-400 text-3xl mb-4" />,
-//     title: "Usage Insights",
-//     desc: "Track borrowing history, popular items, and usage patterns to optimize resource planning.",
-//   },
-//   {
-//     icon: <FaUsers className=" text-blue-600 dark:text-blue-400 text-3xl mb-4" />,
-//     title: "Member Roles & Access",
-//     desc: "Assign roles to team leads, coordinators, and members to manage inventory securely and efficiently.",
-//   },
-// ].map((feature, idx) => (
-//               <div key={idx} className="p-6 bg-white dark:bg-gray-900 rounded shadow hover:shadow-md transition">
-//                 {feature.icon}
-//                 <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-//                 <p className="text-gray-600 dark:text-gray-300">{feature.desc}</p>
-//               </div>
-//             ))}
-//           </div>
-//         </section>
-//       </div>
-
-
-//     </main>
-//   );
-// }
-
-// export default Home;    {/* Floating Action Button + Menu */}
-//       {/* <div className="fixed bottom-6 right-6 z-50"> */}
-//         {/* Menu Options */}
-//         {/* <div
-//           className={`absolute bottom-20 right-0 flex flex-col items-end gap-4 transition-all duration-500 ${
-//             menuOpen ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-0 translate-y-4 pointer-events-none"
-//           }`}
-//         >
-//           {[
-//             { icon: <FaBoxes />, label: "Inventory", path: "/inventory" },
-//             { icon: <FaHandHolding />, label: "Borrow", path: "/borrow" },
-//             { icon: <FaUndo />, label: "Return", path: "/return" },
-//             { icon: <FaUsers />, label: "Teams", path: "/Teams" },
-//           ].map((item, idx) => (
-//             <Link
-//               key={idx}
-//               to={item.path}
-//               className="bg-white dark:bg-gray-700 shadow rounded-full px-4 py-2 flex items-center gap-2 hover:scale-105 hover:shadow-lg transition text-gray-800 dark:text-white"
-//             >
-//               <span className="text-blue-600 dark:text-blue-400">{item.icon}</span>
-//               <span className="text-sm font-medium">{item.label}</span>
-//             </Link>
-//           ))}
-//         </div> */}
-
-//         {/* Main FAB */}
-//         {/* <button
-//           onClick={toggleMenu}
-//           aria-label="Toggle menu"
-//           className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition ${
-//             menuOpen ? "bg-purple-600 hover:bg-purple-700" : "bg-blue-600 hover:bg-blue-700"
-//           } text-white`}
-//         >
-//           <FaPlus size={24} />
-//         </button> */}
-//       {/* </div> */}
-import { motion } from "framer-motion";
-import { FaBoxes, FaUndo, FaUsers } from "react-icons/fa";
-import { Link } from "react-router-dom";
-
-const featureCards = [
+const heroCapabilities = [
   {
     icon: FaBoxes,
-    title: "All components, one view",
-    desc: "Quickly see what your lab owns, what’s in use, and what’s available.",
+    title: "Live lab stock",
+    desc: "See what IoT Labs has on the shelf before you start prototyping.",
   },
   {
-    icon: FaUndo,
-    title: "Smooth borrowing",
-    desc: "Clean flows for taking, extending, and returning components.",
+    icon: FaIdBadge,
+    title: "Roll-number accountability",
+    desc: "Every checkout is tied to a verified KIIT student profile and team.",
   },
   {
-    icon: FaUsers,
-    title: "Roles that fit teams",
-    desc: "Different access for coordinators, mentors, and members.",
+    icon: FaShieldAlt,
+    title: "Coordinator sign-off",
+    desc: "Structured borrow approvals and return checks keep zero parts lost.",
+  },
+];
+
+const FLOW_STAGES = [
+  {
+    id: 0,
+    tag: "01 REQUEST",
+    text: "Member selects components & project purpose",
+    endpoint: "POST /api/v1/auth/borrow",
+  },
+  {
+    id: 1,
+    tag: "02 IDENTITY",
+    text: "Bound to verified KIIT roll number & team",
+    endpoint: "GET /api/v1/auth/profile/:roll",
+  },
+  {
+    id: 2,
+    tag: 3,
+    label: "03 APPROVAL",
+    tag2: "03 APPROVAL",
+    text: "Coordinator reviews & approves checkout",
+    endpoint: "PATCH /borrow/:id/approve",
+  },
+  {
+    id: 3,
+    tag: "04 STOCK SYNC",
+    text: "Lab inventory decrements & tracks return",
+    endpoint: "PATCH /:id/return/approve",
   },
 ];
 
 function Home() {
+  const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
+  const rootRef = useRef(null);
+
+  const beamContainerRef = useRef(null);
+  const memberRef = useRef(null);
+  const rollRef = useRef(null);
+  const hubRef = useRef(null);
+  const adminRef = useRef(null);
+  const stockRef = useRef(null);
+
+  const [activeStage, setActiveStage] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveStage((prev) => (prev + 1) % FLOW_STAGES.length);
+    }, 2400);
+    return () => clearInterval(timer);
+  }, []);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({ defaults: { ease: EASE.out } });
+
+        tl.fromTo(
+          ".hero-stagger",
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: DUR.base,
+            stagger: STAGGER.base,
+            clearProps: "transform,opacity",
+          },
+          0.12
+        );
+
+        tl.fromTo(
+          ".hero-panel",
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: DUR.slow,
+            clearProps: "transform,opacity",
+          },
+          0.18
+        );
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const currentStage = FLOW_STAGES[activeStage] || FLOW_STAGES[0];
+  const stageTag = currentStage.tag2 || currentStage.tag;
+
   return (
-    <div className="space-y-10">
-      {/* Hero card */}
-      <motion.div
-        className="rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/30 border border-slate-200/60 dark:border-slate-800/40 shadow-xl shadow-slate-900/5 px-6 py-9 sm:px-10 sm:py-12"
-        initial={{ opacity: 0, y: 30, scale: 0.98 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ margin: "0px 0px -40px 0px", amount: 0.15, once: false }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 bg-sky-500/10 text-sky-600 border border-sky-500/20 text-[11px] font-bold tracking-[0.18em] uppercase dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          IOT LABS • INVENTORY PRO
-        </div>
-
-        <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1] font-display">
-          Track, share, and protect
-          <span className="block bg-gradient-to-r from-sky-400 via-teal-400 to-indigo-500 bg-clip-text text-transparent mt-1">
-            every lab component.
-          </span>
-        </h1>
-
-        <p className="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
-          InventoryPro keeps components organized and accessible so students
-          spend less time searching and more time building.
-        </p>
-
-        <div className="mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-          <Link
-            to="/inventory"
-            className="w-full sm:w-auto inline-flex justify-center rounded-full bg-sky-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-500/30 hover:bg-sky-400 hover:scale-[1.03] active:scale-95 transition-all duration-300"
+    <div ref={rootRef} className="space-y-14 lg:space-y-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left: Editorial Hero Copy */}
+        <div className="lg:col-span-6 space-y-6">
+          <motion.h1
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+            className="type-hero font-bold text-slate-900 dark:text-white font-display"
           >
-            Open inventory
-          </Link>
-          <Link
-            to="/learn"
-            className="w-full sm:w-auto inline-flex justify-center rounded-full border border-sky-500/50 px-6 py-3 text-sm font-semibold text-sky-700 hover:bg-sky-500/5 dark:text-sky-300 dark:border-sky-500/40 dark:hover:bg-sky-500/10 transition-all duration-300 hover:scale-[1.03] active:scale-95"
-          >
-            Learn more
-          </Link>
-        </div>
+            Track, borrow, and return every lab component.
+          </motion.h1>
 
-        {/* Stats – glassmorphic cards */}
-        <div className="mt-10 grid grid-cols-3 gap-3 sm:gap-4 text-xs sm:text-sm">
-          <div className="rounded-2xl bg-slate-50/50 border border-slate-100/60 px-4 py-4 text-left dark:bg-slate-950/20 dark:border-slate-800/40 shadow-sm hover:scale-[1.02] transition-transform duration-300">
-            <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
-              480+
-            </p>
-            <p className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-medium mt-0.5">
-              Components tracked
-            </p>
-          </div>
-          <div className="rounded-2xl bg-slate-50/50 border border-slate-100/60 px-4 py-4 text-left dark:bg-slate-950/20 dark:border-slate-800/40 shadow-sm hover:scale-[1.02] transition-transform duration-300">
-            <p className="text-xl sm:text-2xl font-bold text-emerald-500 font-display">99.4%</p>
-            <p className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-medium mt-0.5">
-              On‑time returns
-            </p>
-          </div>
-          <div className="rounded-2xl bg-slate-50/50 border border-slate-100/60 px-4 py-4 text-left dark:bg-slate-950/20 dark:border-slate-800/40 shadow-sm hover:scale-[1.02] transition-transform duration-300">
-            <p className="text-xl sm:text-2xl font-bold text-indigo-500 dark:text-indigo-400 font-display">24/7</p>
-            <p className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-medium mt-0.5">
-              Self‑service access
-            </p>
-          </div>
-        </div>
-      </motion.div>
+          <p className="hero-stagger text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+            InventoryPro is the hardware checkout system for IoT Labs at KIIT.
+            Discover available gear, submit roll-number-linked requests, and
+            keep shared society equipment accounted for from pickup to return.
+          </p>
 
-      {/* Features section */}
-      <section>
-        <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
-          {featureCards.map(({ icon: Icon, title, desc }) => (
-            <motion.div
-              key={title}
-              className="rounded-2xl backdrop-blur-xl bg-white/60 dark:bg-slate-900/20 border border-slate-200/50 dark:border-slate-800/40 px-5 py-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] hover:border-sky-500/20 dark:hover:border-sky-500/30 transition-shadow transition-colors duration-300"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ margin: "0px 0px -40px 0px", amount: 0.15, once: false }}
-              transition={{ duration: 0.4 }}
+          <div className="hero-stagger flex flex-col sm:flex-row gap-3.5 pt-1">
+            <ShimmerButton
+              type="button"
+              onClick={() => navigate("/inventory")}
+              background="#a3e635"
+              shimmerColor="#f7fee7"
+              className="gap-2.5 text-sm font-bold text-slate-950 shadow-sm border-lime-500/40"
             >
-              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/10 to-indigo-500/10 border border-sky-500/15 dark:border-sky-500/30 text-sky-600 dark:text-sky-300">
-                <Icon size={19} />
+              <span>Browse Inventory</span>
+              <FaArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </ShimmerButton>
+            <a
+              href="#workflow"
+              className="inline-flex items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-white/75 dark:bg-slate-900/65 px-6 py-3 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              See how it works
+            </a>
+          </div>
+        </div>
+
+        {/* Right: Interactive Live System Architecture AnimatedBeam */}
+        <div className="hero-panel lg:col-span-6">
+          <div
+            ref={beamContainerRef}
+            className="relative overflow-hidden rounded-3xl border border-indigo-950/15 dark:border-slate-800 bg-white/90 dark:bg-[#0a0e17]/95 backdrop-blur-xl p-4 sm:p-7 shadow-2xl shadow-indigo-950/10"
+          >
+            <DotPattern
+              className={cn(
+                "opacity-35 dark:opacity-25 [mask-image:radial-gradient(360px_circle_at_center,white,transparent)]"
+              )}
+            />
+            <BorderBeam
+              size={150}
+              duration={6}
+              colorFrom="#312e81"
+              colorTo="#a3e635"
+            />
+
+            {/* Card Header */}
+            <div className="relative z-10 flex items-center justify-between pb-4 mb-5 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/image.png"
+                  alt="IoT Labs logo"
+                  className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                />
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white font-display">
+                    IoT Labs Checkout Flow
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Click any node to inspect stage
+                  </p>
+                </div>
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-1.5 font-display">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-[#a3e635]/25 text-slate-900 dark:bg-[#a3e635]/20 dark:text-[#bef264] border border-[#84cc16]/40">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#65a30d] dark:bg-[#a3e635] animate-ping" />
+                Live
+              </span>
+            </div>
+
+            {/* Interactive Beam Graph */}
+            <div className="relative z-10 flex flex-col justify-between gap-6 sm:gap-7 py-1">
+              {/* Top row */}
+              <div className="flex items-center justify-between gap-2.5 sm:gap-4">
+                <FlowNode
+                  nodeRef={memberRef}
+                  active={activeStage === 0}
+                  onClick={() => setActiveStage(0)}
+                  icon={<FaUserGraduate className="w-4 h-4" aria-hidden="true" />}
+                  iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  title="Member"
+                  subtitle="Request"
+                />
+                <FlowNode
+                  nodeRef={rollRef}
+                  active={activeStage === 1}
+                  onClick={() => setActiveStage(1)}
+                  icon={<FaIdBadge className="w-4 h-4" aria-hidden="true" />}
+                  iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  title="KIIT Roll #"
+                  subtitle="Identity"
+                />
+              </div>
+
+              {/* Center Hub with Orbital Ring */}
+              <div className="flex justify-center">
+                <motion.div
+                  ref={hubRef}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setActiveStage((s) => (s + 1) % FLOW_STAGES.length)}
+                  className="relative cursor-pointer flex items-center gap-3 rounded-2xl border-2 border-indigo-900/30 dark:border-slate-700/80 bg-indigo-950 dark:bg-[#0a0e17] text-white px-4 sm:px-5 py-3 shadow-xl shadow-indigo-950/20"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+                    className="pointer-events-none absolute -inset-2 rounded-3xl border border-dashed border-[#a3e635]/50"
+                  />
+                  <img
+                    src="/image.png"
+                    alt="InventoryPro Hub"
+                    className="w-7 h-7 rounded-full ring-1 ring-white/30"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-white font-display">
+                      InventoryPro Ledger
+                    </p>
+                    <p className="text-[10px] sm:text-[11px] font-mono text-[#a3e635]">
+                      {currentStage.endpoint}
+                    </p>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* Bottom row */}
+              <div className="flex items-center justify-between gap-2.5 sm:gap-4">
+                <FlowNode
+                  nodeRef={adminRef}
+                  active={activeStage === 2}
+                  onClick={() => setActiveStage(2)}
+                  icon={<FaUserShield className="w-4 h-4" aria-hidden="true" />}
+                  iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  title="Coordinator"
+                  subtitle="Approval"
+                />
+                <FlowNode
+                  nodeRef={stockRef}
+                  active={activeStage === 3}
+                  onClick={() => setActiveStage(3)}
+                  icon={<FaBoxes className="w-4 h-4" aria-hidden="true" />}
+                  iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  title="Lab Stock"
+                  subtitle="Auto-Sync"
+                />
+              </div>
+            </div>
+
+            {/* Live Stage Telemetry Footer */}
+            <div className="relative z-10 mt-5 pt-3.5 border-t border-slate-200/80 dark:border-slate-800">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeStage}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-slate-100/90 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5"
+                >
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#a3e635] text-slate-950 flex-shrink-0">
+                    {stageTag}
+                  </span>
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                    {currentStage.text}
+                  </span>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Fast Bidirectional Beams */}
+            <AnimatedBeam
+              containerRef={beamContainerRef}
+              fromRef={memberRef}
+              toRef={hubRef}
+              curvature={24}
+              pathWidth={2.5}
+              gradientStartColor="#4338ca"
+              gradientStopColor="#a3e635"
+              duration={2.6}
+            />
+            <AnimatedBeam
+              containerRef={beamContainerRef}
+              fromRef={rollRef}
+              toRef={hubRef}
+              curvature={-24}
+              reverse
+              pathWidth={2.5}
+              gradientStartColor="#a3e635"
+              gradientStopColor="#4338ca"
+              duration={2.6}
+              delay={0.35}
+            />
+            <AnimatedBeam
+              containerRef={beamContainerRef}
+              fromRef={hubRef}
+              toRef={adminRef}
+              curvature={24}
+              pathWidth={2.5}
+              gradientStartColor="#4338ca"
+              gradientStopColor="#a3e635"
+              duration={2.6}
+              delay={0.7}
+            />
+            <AnimatedBeam
+              containerRef={beamContainerRef}
+              fromRef={hubRef}
+              toRef={stockRef}
+              curvature={-24}
+              reverse
+              pathWidth={2.5}
+              gradientStartColor="#a3e635"
+              gradientStopColor="#4338ca"
+              duration={2.6}
+              delay={1.05}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Capability Strip with BlurFade + Motion Hover */}
+      <div className="grid gap-5 md:grid-cols-3 pt-2">
+        {heroCapabilities.map(({ icon: Icon, title, desc }, idx) => (
+          <BlurFade key={title} delay={0.1 + idx * 0.08} inView>
+            <motion.div
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-[#0a0e17]/90 backdrop-blur-md p-6 shadow-xs hover:border-indigo-500/40 transition-colors"
+            >
+              <div className="mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-950/10 dark:bg-indigo-500/15 border border-indigo-900/15 dark:border-indigo-400/20 text-indigo-900 dark:text-[#a3e635]">
+                <Icon className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
                 {title}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-350 leading-relaxed">
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {desc}
               </p>
             </motion.div>
-          ))}
-        </div>
-      </section>
+          </BlurFade>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function FlowNode({ nodeRef, active, onClick, icon, iconTone, title, subtitle }) {
+  return (
+    <motion.button
+      ref={nodeRef}
+      type="button"
+      onClick={onClick}
+      whileHover={{ y: -2, scale: 1.02 }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 380, damping: 24 }}
+      className={cn(
+        "relative flex items-center gap-2 sm:gap-2.5 rounded-2xl border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-all min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+        active
+          ? "border-[#84cc16] bg-[#a3e635]/15 dark:bg-[#a3e635]/15 shadow-md shadow-lime-400/15 ring-2 ring-[#a3e635]/60"
+          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 shadow-xs hover:border-indigo-400/60"
+      )}
+    >
+      <div
+        className={cn(
+          "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors",
+          active ? "bg-[#a3e635] text-slate-950" : iconTone
+        )}
+      >
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+          {title}
+        </p>
+        <p className="text-[10px] sm:text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+          {subtitle}
+        </p>
+      </div>
+    </motion.button>
   );
 }
 

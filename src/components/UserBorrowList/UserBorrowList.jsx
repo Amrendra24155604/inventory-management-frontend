@@ -1,13 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   FaUndo,
   FaCheckCircle,
   FaClock,
   FaTimesCircle,
   FaPauseCircle,
+  FaCheck,
+  FaTimes,
 } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 import { authenticatedFetch } from "../../utils/auth.js";
+
+const statusOptions = ["approved", "pending", "returned", "declined", "onHold"];
+
+const statusIcons = {
+  approved: <FaCheckCircle className="w-3.5 h-3.5" aria-hidden="true" />,
+  pending: <FaClock className="w-3.5 h-3.5" aria-hidden="true" />,
+  returned: <FaUndo className="w-3.5 h-3.5" aria-hidden="true" />,
+  declined: <FaTimesCircle className="w-3.5 h-3.5" aria-hidden="true" />,
+  onHold: <FaPauseCircle className="w-3.5 h-3.5" aria-hidden="true" />,
+};
+
+const statusLabels = {
+  approved: "Approved",
+  pending: "Pending",
+  returned: "Returned",
+  declined: "Declined",
+  onHold: "On Hold",
+};
 
 export default function BorrowList() {
   const [requests, setRequests] = useState(() => {
@@ -20,26 +41,9 @@ export default function BorrowList() {
   });
   const [returningId, setReturningId] = useState(null);
   const [returnItems, setReturnItems] = useState([]);
+  const [submittingReturn, setSubmittingReturn] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("approved");
-  const [adminRequestMessage, setAdminRequestMessage] = useState("");
   const API_PORT = import.meta.env.VITE_API_PORT;
-
-  const statusOptions = ["approved", "pending", "returned", "declined", "onHold"];
-  const statusIcons = {
-    approved: <FaCheckCircle className="text-white text-xs sm:text-sm" />,
-    pending: <FaClock className="text-white text-xs sm:text-sm" />,
-    returned: <FaUndo className="text-white text-xs sm:text-sm" />,
-    declined: <FaTimesCircle className="text-white text-xs sm:text-sm" />,
-    onHold: <FaPauseCircle className="text-white text-xs sm:text-sm" />,
-  };
-
-  const statusLabels = {
-    approved: "Approved",
-    pending: "Pending",
-    returned: "Returned",
-    declined: "Declined",
-    onHold: "On Hold",
-  };
 
   useEffect(() => {
     authenticatedFetch(`${API_PORT}/api/v1/auth/my`)
@@ -76,7 +80,10 @@ export default function BorrowList() {
           (i) => (i.product?._id || i.product) === item.product
         );
         const alreadyReturned = Number(original?.quantityReturned || 0);
-        const maxReturnable = Math.max(0, (original?.quantityRequested || 0) - alreadyReturned);
+        const maxReturnable = Math.max(
+          0,
+          (original?.quantityRequested || 0) - alreadyReturned
+        );
         return item.quantityReturned > 0 && maxReturnable > 0;
       })
       .map((item) => {
@@ -84,7 +91,10 @@ export default function BorrowList() {
           (i) => (i.product?._id || i.product) === item.product
         );
         const alreadyReturned = Number(original?.quantityReturned || 0);
-        const maxReturnable = Math.max(0, (original?.quantityRequested || 0) - alreadyReturned);
+        const maxReturnable = Math.max(
+          0,
+          (original?.quantityRequested || 0) - alreadyReturned
+        );
         return {
           product: item.product,
           quantityReturned: Math.min(Number(item.quantityReturned), maxReturnable),
@@ -94,402 +104,425 @@ export default function BorrowList() {
       });
 
     if (validItems.length === 0) {
-      alert("Please enter a valid quantity greater than 0 for at least one remaining item.");
+      toast.error("Enter a valid quantity greater than 0 for at least one remaining item.");
       return;
     }
 
+    setSubmittingReturn(true);
     try {
-      const res = await authenticatedFetch(`${API_PORT}/api/v1/auth/${returningId}/return`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: validItems }),
-      });
+      const res = await authenticatedFetch(
+        `${API_PORT}/api/v1/auth/${returningId}/return`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: validItems }),
+        }
+      );
 
       if (!res.ok) {
         const error = await res.json();
-        alert(error.message || "Return failed.");
+        toast.error(error.message || "Return failed.");
         return;
       }
 
       setReturningId(null);
       setReturnItems([]);
-      setAdminRequestMessage("✅ Return request submitted successfully!");
-      setTimeout(() => setAdminRequestMessage(""), 4000);
+      toast.success("Return request submitted successfully!");
 
       const updated = await authenticatedFetch(`${API_PORT}/api/v1/auth/my`);
       const data = await updated.json();
       setRequests(data?.data || []);
     } catch (err) {
       console.error("Return failed:", err);
-      alert("Something went wrong while submitting your return.");
+      toast.error("Something went wrong while submitting your return.");
+    } finally {
+      setSubmittingReturn(false);
     }
   };
 
-  const grouped = {
-    approved: requests.filter((r) => r.status === "approved"),
-    pending: requests.filter((r) => r.status === "pending"),
-    returned: requests.filter((r) => r.status === "returned"),
-    declined: requests.filter((r) => r.status === "declined"),
-    onHold: requests.filter((r) => r.status === "on-hold"),
-  };
+  const grouped = useMemo(
+    () => ({
+      approved: requests.filter((r) => r.status === "approved"),
+      pending: requests.filter((r) => r.status === "pending"),
+      returned: requests.filter((r) => r.status === "returned"),
+      declined: requests.filter((r) => r.status === "declined"),
+      onHold: requests.filter((r) => r.status === "on-hold"),
+    }),
+    [requests]
+  );
 
   const sortedRequests =
     selectedStatus === "approved"
       ? [...grouped.approved].sort((a, b) => {
-        const aCanReturn = a.returnStatus !== "complete";
-        const bCanReturn = b.returnStatus !== "complete";
-        return bCanReturn - aCanReturn;
-      })
+          const aCanReturn = a.returnStatus !== "complete";
+          const bCanReturn = b.returnStatus !== "complete";
+          return bCanReturn - aCanReturn;
+        })
       : grouped[selectedStatus];
 
   return (
-    <div className="min-h-screen bg-transparent dark:bg-transparent px-4 py-5 sm:px-6 lg:px-8">
-      <div className="flex flex-col items-center mb-8 sm:mb-10">
-        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-sky-500 font-mono mb-2">
-          User Account
-        </span>
-        <h2 className="relative text-2xl sm:text-3xl md:text-4xl font-extrabold text-center text-slate-900 dark:text-white font-display">
-          Your{" "}
-          <span className="bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
-            borrowed items
-          </span>
-        </h2>
-        <div className="h-0.5 w-12 bg-gradient-to-r from-sky-400 to-indigo-500 rounded-full mt-3.5" />
-      </div>
+    <div className="min-h-screen bg-transparent px-4 pt-8 pb-28 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <div>
+          <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
+            My Borrows
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Track your hardware requests, approval statuses, and submit component returns.
+          </p>
+        </div>
 
+        {/* Sliding Status Tabs */}
+        <div
+          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Filter your borrow requests by status"
+        >
+          {statusOptions.map((status) => {
+            const isActive = selectedStatus === status;
+            const count = grouped[status]?.length || 0;
 
-      {/* Status tabs */}
-      <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
-        {statusOptions.map((status) => (
-          <button
-            key={status}
-            onClick={() => setSelectedStatus(status)}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-all duration-300 hover:scale-[1.05] active:scale-95 shadow-sm inline-flex items-center gap-2 ${selectedStatus === status
-              ? "bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-lg shadow-sky-500/25"
-              : "backdrop-blur-md bg-slate-900/80 text-white border border-slate-700/80 hover:bg-slate-800 dark:bg-slate-900/80 dark:text-white dark:border-slate-800"
-              }`}
-          >
-            <span className="p-1 rounded-full bg-white/20 text-white flex items-center justify-center">
-              {statusIcons[status]}
-            </span>
-            <span>{statusLabels[status]}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Requests */}
-      {sortedRequests.length > 0 ? (
-        sortedRequests.map((req) => (
-          <div
-            key={req._id}
-            className="backdrop-blur-xl bg-white/70 dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl shadow-md p-5 sm:p-6 mb-6 hover:shadow-xl hover:scale-[1.01] hover:border-sky-500/20 dark:hover:border-sky-500/30 transition-all duration-300"
-          >
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-3">
-              <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 break-all">
-                Request ID:{" "}
-                <span className="text-sky-600 dark:text-sky-400">{req._id}</span>
-              </p>
-
-              <span
-                className={`inline-flex items-center justify-center px-3 py-1 rounded-full shadow-sm text-[11px] sm:text-xs font-semibold ${req.status === "approved"
-                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-800 dark:text-emerald-100"
-                  : req.status === "returned"
-                    ? "bg-sky-100 text-sky-700 dark:bg-sky-800 dark:text-sky-100"
-                    : req.status === "on hold"
-                      ? "bg-amber-100 text-amber-700 dark:bg-amber-800 dark:text-amber-100"
-                      : req.status === "declined"
-                        ? "bg-rose-100 text-rose-700 dark:bg-rose-800 dark:text-rose-100"
-                        : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100"
-                  }`}
+            return (
+              <button
+                key={status}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setSelectedStatus(status)}
+                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  isActive
+                    ? "text-white border-transparent"
+                    : "bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
               >
-                {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
-              </span>
-            </div>
-
-            {/* Purpose + expiry */}
-            <div className="mb-3 space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              {req.purpose && (
-                <p>
-                  <span className="font-semibold">Purpose:</span> {req.purpose}
-                </p>
-              )}
-              {req.expiry && (
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">Expiry:</span>{" "}
-                  {new Date(req.expiry).toLocaleDateString()}
-                  {new Date(req.expiry) < new Date() && (
-                    <span className="text-[11px] font-semibold text-white bg-rose-600 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                      <FaClock className="text-white text-xs" /> Expired
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
-
-            {/* Items */}
-            <div className="space-y-4">
-              {req.items.map((item, index) => {
-                const remaining = item.quantityRequested - item.quantityReturned;
-                return (
-                  <div
-                    key={item.product?._id || `${req._id}-${index}`}
-                    className="relative border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 shadow-sm"
-                  >
-                    <div className="absolute top-0 right-0 w-5 h-5 bg-sky-500 dark:bg-sky-700 rounded-bl-xl" />
-
-                    <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-                      <span className="font-medium">Requested at:</span>{" "}
-                      {new Date(req.requestedAt).toLocaleString()}
-                    </div>
-
-                    <h3 className="relative text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
-                      <span className="bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
-                        {item.product?.name || "Unknown product"}
-                      </span>
-                    </h3>
-
-
-                    <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-                      <p>
-                        <span className="font-semibold">Variant:</span>{" "}
-                        {item.product?.variant || "N/A"}
-                      </p>
-                      <p>
-                        <span className="font-semibold">Requested:</span>{" "}
-                        {item.quantityRequested}
-                      </p>
-                      {item.quantityReturned > 0 && (
-                        <p className="text-emerald-600 dark:text-emerald-400">
-                          <span className="font-semibold">Returned:</span>{" "}
-                          {item.quantityReturned}
-                        </p>
-                      )}
-                      {item.pendingReturn > 0 && (
-                        <p className="text-sky-600 dark:text-sky-400">
-                          <span className="font-semibold">
-                            Requested to return:
-                          </span>{" "}
-                          {item.pendingReturn}
-                        </p>
-                      )}
-                      {remaining > 0 && req.status !== "declined" && (
-                        <p className="text-amber-600 dark:text-amber-400">
-                          <span className="font-semibold">Remaining:</span>{" "}
-                          {remaining}
-                        </p>
-                      )}
-                      {item.notes && (
-                        <p className="mt-2 italic text-slate-600 dark:text-slate-400 border-l-2 border-sky-300 dark:border-sky-600 pl-2">
-                          “{item.notes}”
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Return button */}
-            {selectedStatus === "approved" && req.returnStatus !== "complete" && req.status !== "returned" && (
-              <div className="mt-5 text-center">
-                {req.returnStatus === "pending" ? (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-xs sm:text-sm font-medium shadow-sm">
-                    <FaClock className="text-xs" />
-                    Return pending admin approval
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => openReturnForm(req)}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:from-sky-600 hover:to-indigo-600 hover:shadow-lg transition"
-                  >
-                    <FaUndo className="text-sm" />
-                    Return items
-                  </button>
+                {isActive && (
+                  <motion.span
+                    layoutId="my-borrows-tab"
+                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                    className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600"
+                  />
                 )}
-              </div>
-            )}
+                <span className="relative z-10">{statusIcons[status]}</span>
+                <span className="relative z-10">{statusLabels[status]}</span>
+                <span
+                  className={`relative z-10 px-1.5 py-0.5 rounded-full text-[11px] font-mono tabular-nums leading-none ${
+                    isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-            {/* Return form */}
-            {returningId === req._id && (
-              <div className="mt-7 border-t border-slate-200 dark:border-slate-700 pt-6">
-                <div className="flex flex-col items-center mb-5">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-sky-500 font-mono mb-1.5">
-                    Action Required
-                  </span>
-                  <h4 className="relative text-lg sm:text-xl font-bold text-center text-slate-900 dark:text-white font-display">
-                    Return Form
-                  </h4>
-                  <div className="h-0.5 w-8 bg-sky-500 rounded-full mt-2" />
-                </div>
+        {/* Requests */}
+        {sortedRequests.length > 0 ? (
+          <div className="space-y-5">
+            <AnimatePresence mode="popLayout">
+              {sortedRequests.map((req) => (
+                <motion.article
+                  key={req._id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className="backdrop-blur-xl bg-white/85 dark:bg-[#0a0e17]/95 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm p-5 sm:p-6"
+                >
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 pb-3.5 border-b border-slate-200/70 dark:border-slate-800">
+                    <div>
+                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400 break-all">
+                        #{req._id}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                        Requested {new Date(req.requestedAt).toLocaleString()}
+                      </p>
+                    </div>
 
+                    <span
+                      className={`self-start sm:self-auto inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                        req.status === "approved"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"
+                          : req.status === "returned"
+                            ? "bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200"
+                            : req.status === "on-hold" || req.status === "on hold"
+                              ? "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+                              : req.status === "declined"
+                                ? "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200"
+                                : "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                      }`}
+                    >
+                      {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
+                    </span>
+                  </div>
 
-                <div className="space-y-4 sm:space-y-6">
-                  {returnItems.map((item, index) => {
-                    const original = req.items.find(
-                      (i) => i.product._id === item.product
-                    );
-                    const alreadyReturned = original?.quantityReturned || 0;
-                    const maxReturnable =
-                      (original?.quantityRequested || 0) - alreadyReturned;
+                  {(req.purpose || req.expiry) && (
+                    <div className="my-3.5 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      {req.purpose && (
+                        <p>
+                          <span className="font-semibold">Purpose:</span>{" "}
+                          {req.purpose}
+                        </p>
+                      )}
+                      {req.expiry && (
+                        <p className="flex flex-wrap items-center gap-2 tabular-nums">
+                          <span className="font-semibold">Expiry:</span>{" "}
+                          <span>{new Date(req.expiry).toLocaleDateString()}</span>
+                          {new Date(req.expiry) < new Date() && (
+                            <span className="text-[11px] font-semibold text-rose-700 bg-rose-100 dark:bg-rose-900/60 dark:text-rose-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                              <FaClock className="w-3 h-3" aria-hidden="true" />
+                              Expired
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
-                    if (maxReturnable <= 0) {
+                  {/* Items */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
+                    {req.items.map((item, index) => {
+                      const remaining =
+                        item.quantityRequested - (item.quantityReturned || 0);
                       return (
                         <div
-                          key={item.product || `${req._id}-return-${index}`}
-                          className="flex flex-col md:flex-row gap-3 border border-slate-200/60 dark:border-slate-800 rounded-2xl p-4 bg-slate-100/50 dark:bg-slate-900/50 opacity-70"
+                          key={item.product?._id || `${req._id}-${index}`}
+                          className="border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 bg-slate-50/90 dark:bg-slate-950/60"
                         >
-                          <div className="flex-1 space-y-1">
-                            <h5 className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                              {original?.product?.name || "Product"}
-                            </h5>
-                            <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                              ✓ Already fully returned ({alreadyReturned} of {original?.quantityRequested})
-                            </div>
+                          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                            {item.product?.name || "Unknown product"}
+                            {item.product?.variant && (
+                              <span className="ml-1.5 text-xs font-medium text-sky-600 dark:text-sky-400">
+                                ({item.product.variant})
+                              </span>
+                            )}
+                          </h2>
+
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                            <span>Requested: {item.quantityRequested}</span>
+                            {item.quantityReturned > 0 && (
+                              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                                Returned: {item.quantityReturned}
+                              </span>
+                            )}
+                            {item.pendingReturn > 0 && (
+                              <span className="text-sky-700 dark:text-sky-400 font-medium">
+                                Pending return: {item.pendingReturn}
+                              </span>
+                            )}
+                            {remaining > 0 && req.status !== "declined" && (
+                              <span className="text-amber-700 dark:text-amber-400 font-medium">
+                                Remaining: {remaining}
+                              </span>
+                            )}
                           </div>
+                          {item.notes && (
+                            <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+                              “{item.notes}”
+                            </p>
+                          )}
                         </div>
                       );
-                    }
+                    })}
+                  </div>
 
-                    return (
-                      <div
-                        key={item.product || `${req._id}-return-${index}`}
-                        className="flex flex-col md:flex-row gap-4 sm:gap-5 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900"
-                      >
-                        {/* Left */}
-                        <div className="flex-1 space-y-3">
-                          <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
-                            <span className="font-semibold">Requested:</span>{" "}
-                            {original?.quantityRequested} •{" "}
-                            <span className="text-emerald-600">
-                              Returned:
-                            </span>{" "}
-                            {alreadyReturned} •{" "}
-                            <span className="text-amber-600">
-                              Remaining:
-                            </span>{" "}
-                            {maxReturnable}
-                          </div>
-
-                          <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
-                            Quantity to return (max {maxReturnable})
-                            <input
-                              type="number"
-                              min="0"
-                              max={maxReturnable}
-                              value={item.quantityReturned}
-                              onChange={(e) =>
-                                setReturnItems((prev) =>
-                                  prev.map((i, idx) =>
-                                    idx === index
-                                      ? {
-                                        ...i,
-                                        quantityReturned: Math.min(
-                                          Number(e.target.value),
-                                          maxReturnable
-                                        ),
-                                      }
-                                      : i
-                                  )
-                                )
-                              }
-                              className="mt-1 w-full border border-slate-300 dark:border-slate-600 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                            />
-                          </label>
-
-                          <label className="block text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
-                            Notes
-                            <input
-                              type="text"
-                              value={item.notes}
-                              onChange={(e) =>
-                                setReturnItems((prev) =>
-                                  prev.map((i, idx) =>
-                                    idx === index
-                                      ? { ...i, notes: e.target.value }
-                                      : i
-                                  )
-                                )
-                              }
-                              className="mt-1 w-full border border-slate-300 dark:border-slate-600 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                            />
-                          </label>
-                        </div>
-
-                        {/* Right */}
-                        <div className="w-full md:w-40 flex flex-col justify-between items-end gap-3">
-                          <label className="block w-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
-                            Condition
-                            <select
-                              value={item.condition}
-                              onChange={(e) =>
-                                setReturnItems((prev) =>
-                                  prev.map((i, idx) =>
-                                    idx === index
-                                      ? { ...i, condition: e.target.value }
-                                      : i
-                                  )
-                                )
-                              }
-                              className="mt-1 w-full border border-slate-300 dark:border-slate-600 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                            >
-                              <option value="good">Good</option>
-                              <option value="damaged">Damaged</option>
-                              <option value="lost">Lost</option>
-                            </select>
-                          </label>
-
-                          <span
-                            className={`mt-1 px-3 py-1 text-[11px] sm:text-xs font-semibold rounded-full shadow-sm text-center ${item.condition === "good"
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-800 dark:text-emerald-100"
-                              : item.condition === "damaged"
-                                ? "bg-amber-100 text-amber-700 dark:bg-amber-800 dark:text-amber-100"
-                                : "bg-rose-100 text-rose-700 dark:bg-rose-800 dark:text-rose-100"
-                              }`}
-                          >
-                            {item.condition.charAt(0).toUpperCase() +
-                              item.condition.slice(1)}
+                  {/* Return trigger */}
+                  {selectedStatus === "approved" &&
+                    req.returnStatus !== "complete" &&
+                    req.status !== "returned" && (
+                      <div className="pt-2 flex justify-end">
+                        {req.returnStatus === "pending" ? (
+                          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-semibold">
+                            <FaClock className="w-3 h-3" aria-hidden="true" />
+                            Return pending coordinator approval
                           </span>
-                        </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openReturnForm(req)}
+                            className="inline-flex items-center gap-2 rounded-full bg-sky-600 hover:bg-sky-500 px-5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                          >
+                            <FaUndo className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Return items</span>
+                          </button>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+                    )}
 
-                <div className="mt-6 text-center">
-                  <button
-                    onClick={handleReturnSubmit}
-                    className="inline-flex items-center justify-center rounded-full bg-sky-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-sky-400 transition"
-                  >
-                    ✅ Submit return request
-                  </button>
-                </div>
-              </div>
-            )}
+                  {/* Animated Return Form */}
+                  <AnimatePresence>
+                    {returningId === req._id && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2 }}
+                        className="mt-5 border-t border-slate-200 dark:border-slate-800 pt-5 space-y-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                            Return items
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => setReturningId(null)}
+                            aria-label="Close return form"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                          >
+                            <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <div className="space-y-3">
+                          {returnItems.map((item, index) => {
+                            const original = req.items.find(
+                              (i) => i.product?._id === item.product
+                            );
+                            const alreadyReturned = original?.quantityReturned || 0;
+                            const maxReturnable =
+                              (original?.quantityRequested || 0) - alreadyReturned;
+
+                            if (maxReturnable <= 0) {
+                              return (
+                                <div
+                                  key={item.product || `${req._id}-return-${index}`}
+                                  className="rounded-xl border border-slate-200/70 dark:border-slate-800 p-3.5 bg-slate-100/60 dark:bg-slate-950/40 text-xs text-emerald-700 dark:text-emerald-400 font-medium"
+                                >
+                                  {original?.product?.name || "Product"} — Already
+                                  fully returned ({alreadyReturned} of{" "}
+                                  {original?.quantityRequested})
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div
+                                key={item.product || `${req._id}-return-${index}`}
+                                className="grid grid-cols-1 md:grid-cols-12 gap-3 border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50 dark:bg-slate-950/60"
+                              >
+                                <div className="md:col-span-4 space-y-1">
+                                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                    {original?.product?.name || "Product"}
+                                  </p>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                    Remaining: {maxReturnable}
+                                  </p>
+                                </div>
+
+                                <div className="md:col-span-3">
+                                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    Qty (max {maxReturnable})
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max={maxReturnable}
+                                      value={item.quantityReturned}
+                                      onChange={(e) =>
+                                        setReturnItems((prev) =>
+                                          prev.map((i, idx) =>
+                                            idx === index
+                                              ? {
+                                                  ...i,
+                                                  quantityReturned: Math.min(
+                                                    Number(e.target.value),
+                                                    maxReturnable
+                                                  ),
+                                                }
+                                              : i
+                                          )
+                                        )
+                                      }
+                                      className="mt-1 w-full border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-xs font-mono tabular-nums"
+                                    />
+                                  </label>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    Condition
+                                    <select
+                                      value={item.condition}
+                                      onChange={(e) =>
+                                        setReturnItems((prev) =>
+                                          prev.map((i, idx) =>
+                                            idx === index
+                                              ? { ...i, condition: e.target.value }
+                                              : i
+                                          )
+                                        )
+                                      }
+                                      className="mt-1 w-full border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-xs"
+                                    >
+                                      <option value="good">Good</option>
+                                      <option value="damaged">Damaged</option>
+                                      <option value="lost">Lost</option>
+                                    </select>
+                                  </label>
+                                </div>
+
+                                <div className="md:col-span-3">
+                                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    Notes
+                                    <input
+                                      type="text"
+                                      value={item.notes}
+                                      onChange={(e) =>
+                                        setReturnItems((prev) =>
+                                          prev.map((i, idx) =>
+                                            idx === index
+                                              ? { ...i, notes: e.target.value }
+                                              : i
+                                          )
+                                        )
+                                      }
+                                      placeholder="Optional notes"
+                                      className="mt-1 w-full border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-xs"
+                                    />
+                                  </label>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex justify-end gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setReturningId(null)}
+                            className="px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submittingReturn}
+                            onClick={handleReturnSubmit}
+                            className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-5 py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-60 transition-colors"
+                          >
+                            <FaCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {submittingReturn
+                                ? "Submitting..."
+                                : "Submit return"}
+                            </span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.article>
+              ))}
+            </AnimatePresence>
           </div>
-        ))
-      ) : (
-        <p className="text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          No {statusLabels[selectedStatus]} requests found.
-        </p>
-      )}
-
-      {/* Toast */}
-      <AnimatePresence>
-        {adminRequestMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.3 }}
-            className="fixed bottom-5 inset-x-0 flex justify-center z-[999]"
-          >
-            <div className="bg-sky-600 text-white px-5 py-2.5 rounded-full shadow-lg text-xs sm:text-sm text-center max-w-[90vw]">
-              {adminRequestMessage}
-            </div>
-          </motion.div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/45 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No {statusLabels[selectedStatus].toLowerCase()} requests found.
+          </div>
         )}
-      </AnimatePresence>
+      </div>
     </div>
   );
 }

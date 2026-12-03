@@ -8,8 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-        display: ['"Space Mono"', 'monospace'],
+        sans: ['"Geist Variable"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Geist Variable"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         mono: ['"Space Mono"', 'monospace'],
       },
       animation: {
@@ -39,6 +39,13 @@ export default {
       backgroundImage: {
         'rainbow-gradient': 'linear-gradient(270deg, #ff0000, #ff9900, #33cc33, #3399ff, #9900ff, #ff0000)',
       },
+      colors: {
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+      }
     },
   },
   plugins: [],
