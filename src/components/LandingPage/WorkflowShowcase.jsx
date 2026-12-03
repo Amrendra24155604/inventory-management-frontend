@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FaBoxes, FaClipboardCheck, FaIdCard } from "react-icons/fa";
+import { Boxes, ClipboardCheck, BadgeCheck } from "lucide-react";
 import { gsap, ScrollTrigger, useGSAP } from "../../lib/gsap";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -9,7 +9,7 @@ const WORKFLOW_STEPS = [
     id: "01",
     title: "Browse stock and build a request",
     body: "Members check real-time component availability in Inventory, select quantities needed for their prototype or fest build, and attach a clear project purpose and return date.",
-    icon: FaBoxes,
+    icon: Boxes,
     panelTitle: "Inventory Request Cart",
     panelSubtitle: "/inventory",
     rows: [
@@ -24,7 +24,7 @@ const WORKFLOW_STEPS = [
     id: "02",
     title: "Tied to verified KIIT roll numbers",
     body: "Every account completes email verification and binds to a KIIT roll number and domain team (IoT, ML, Web, Robotics, and more). No anonymous spreadsheets or mystery checkouts.",
-    icon: FaIdCard,
+    icon: BadgeCheck,
     panelTitle: "Member Accountability Record",
     panelSubtitle: "/profile/:rollNumber",
     rows: [
@@ -39,7 +39,7 @@ const WORKFLOW_STEPS = [
     id: "03",
     title: "Coordinator approval and clean returns",
     body: "Lab admins review pending requests, approve or hold checkouts, and verify partial or full returns. Stock counts update automatically so nothing goes missing between builds.",
-    icon: FaClipboardCheck,
+    icon: ClipboardCheck,
     panelTitle: "Admin Borrow Approvals",
     panelSubtitle: "/borrow-approval",
     rows: [

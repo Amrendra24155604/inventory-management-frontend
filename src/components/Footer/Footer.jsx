@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FaLinkedin, FaEnvelope } from "react-icons/fa";
+import { Mail, ExternalLink } from "lucide-react";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ function Footer() {
                 href="mailto:iot.lab@kiit.ac.in"
                 className="inline-flex items-center gap-2 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
               >
-                <FaEnvelope className="text-sm" aria-hidden="true" />
+                <Mail className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
                 <span>iot.lab@kiit.ac.in</span>
               </a>
               <a
@@ -87,7 +87,7 @@ function Footer() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
               >
-                <FaLinkedin className="text-sm" aria-hidden="true" />
+                <ExternalLink className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
                 <span>IoT Lab, KIIT on LinkedIn</span>
               </a>
             </div>

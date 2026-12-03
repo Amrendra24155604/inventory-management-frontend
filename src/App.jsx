@@ -12,12 +12,12 @@ import { RouteTransition } from "./components/Motion/RouteTransition.jsx";
 import { Toaster } from "./components/ui/sonner.jsx";
 
 import {
-  IconUsersGroup,
-  IconBoxSeam,
-  IconShoppingCart,
-  IconListDetails,
-} from "@tabler/icons-react";
-import { MdApproval } from "react-icons/md";
+  Users,
+  Package,
+  ShoppingCart,
+  ClipboardList,
+  CheckCheck,
+} from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
 import { getCachedUser, fetchCurrentUser } from "./utils/auth.js";
 
@@ -94,9 +94,9 @@ function AppShell({ user }) {
   const hideChrome = excludedPaths.includes(location.pathname);
 
   const dockItems = [
-    { title: "Teams", href: "/teams", icon: <IconUsersGroup /> },
-    { title: "My Borrows", href: "/borrow", icon: <IconShoppingCart /> },
-    { title: "Inventory", href: "/inventory", icon: <IconBoxSeam /> },
+    { title: "Teams", href: "/teams", icon: <Users className="w-full h-full" strokeWidth={1.85} /> },
+    { title: "My Borrows", href: "/borrow", icon: <ShoppingCart className="w-full h-full" strokeWidth={1.85} /> },
+    { title: "Inventory", href: "/inventory", icon: <Package className="w-full h-full" strokeWidth={1.85} /> },
   ];
 
   if (user?.role === "admin") {
@@ -104,12 +104,12 @@ function AppShell({ user }) {
       {
         title: "Product Listing",
         href: "/admin/products",
-        icon: <IconListDetails />,
+        icon: <ClipboardList className="w-full h-full" strokeWidth={1.85} />,
       },
       {
         title: "Borrow Approvals",
         href: "/borrow-approval",
-        icon: <MdApproval />,
+        icon: <CheckCheck className="w-full h-full" strokeWidth={1.85} />,
       }
     );
   }

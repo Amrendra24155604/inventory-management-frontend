@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FaArrowRight } from "react-icons/fa";
+import { ArrowRight } from "lucide-react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -75,7 +75,7 @@ function More() {
                     className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 dark:text-[#a3e635] hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
                   >
                     <span>{item.cta}</span>
-                    <FaArrowRight className="w-3 h-3" aria-hidden="true" />
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                   </Link>
                 </div>
               </div>

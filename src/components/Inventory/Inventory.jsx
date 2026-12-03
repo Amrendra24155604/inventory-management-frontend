@@ -2,13 +2,13 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
-  FaSearch,
-  FaTimes,
-  FaCheck,
-  FaShoppingCart,
-  FaArrowRight,
-  FaCalendarAlt,
-} from "react-icons/fa";
+  Search,
+  X,
+  Check,
+  ShoppingCart,
+  ArrowRight,
+  Calendar,
+} from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -205,8 +205,9 @@ export default function Inventory() {
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative w-full sm:w-64">
-              <FaSearch
+              <Search
                 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={2}
                 aria-hidden="true"
               />
               <input
@@ -224,7 +225,7 @@ export default function Inventory() {
                   aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
-                  <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                  <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -371,7 +372,7 @@ export default function Inventory() {
                           : "border-slate-300 dark:border-slate-600"
                       }`}
                     >
-                      {isSelected && <FaCheck className="w-3 h-3" aria-hidden="true" />}
+                      {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />}
                     </div>
                   </div>
                 </MagicCard>
@@ -394,7 +395,7 @@ export default function Inventory() {
             <div className="max-w-xl mx-auto pointer-events-auto rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0">
-                  <FaShoppingCart className="w-4 h-4" aria-hidden="true" />
+                  <ShoppingCart className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tabular-nums">
@@ -424,7 +425,7 @@ export default function Inventory() {
                   className="flex-1 sm:flex-initial px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 gap-2"
                 >
                   <span>Review request</span>
-                  <FaArrowRight className="w-3 h-3" aria-hidden="true" />
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                 </ShimmerButton>
               </div>
             </div>
@@ -461,7 +462,7 @@ export default function Inventory() {
                   aria-label="Close request modal"
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
-                  <FaTimes className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
 
@@ -507,7 +508,7 @@ export default function Inventory() {
                     onChange={(e) => setExpiryEnabled(e.target.checked)}
                     className="w-4 h-4 accent-sky-600 rounded"
                   />
-                  <FaCalendarAlt className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} aria-hidden="true" />
                   <span>Add expiry date (optional, min 1 month)</span>
                 </label>
 

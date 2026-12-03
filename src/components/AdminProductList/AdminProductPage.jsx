@@ -583,7 +583,7 @@ export default function AdminProductPage({ menuOpen = false }) {
                 <button
                   type="submit"
                   disabled={loadingActions[editingId ? `edit-${editingId}` : "create"]}
-                  className="px-8 py-3 rounded-3xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white font-semibold text-sm shadow-2xl hover:shadow-3xl transition-all border border-sky-400/30 whitespace-nowrap flex-1 sm:flex-none min-w-[140px] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-8 py-3 rounded-3xl bg-slate-950 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold text-sm shadow-2xl transition-all border border-slate-800 dark:border-indigo-400/30 whitespace-nowrap flex-1 sm:flex-none min-w-[140px] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loadingActions[editingId ? `edit-${editingId}` : "create"]
                     ? "Loading..."

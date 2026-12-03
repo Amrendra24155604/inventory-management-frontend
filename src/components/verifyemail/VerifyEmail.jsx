@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FaEnvelopeOpenText, FaArrowRight } from "react-icons/fa";
+import { MailOpen, ArrowRight } from "lucide-react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { BlurFade } from "@/components/ui/blur-fade";
 
@@ -16,7 +16,7 @@ export default function VerifyEmail() {
           />
 
           <div className="mx-auto mb-5 w-14 h-14 rounded-2xl bg-indigo-950/10 dark:bg-indigo-500/15 border border-indigo-900/15 dark:border-indigo-400/20 text-indigo-900 dark:text-[#a3e635] flex items-center justify-center">
-            <FaEnvelopeOpenText className="w-6 h-6" aria-hidden="true" />
+            <MailOpen className="w-6 h-6" strokeWidth={1.85} aria-hidden="true" />
           </div>
 
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -33,7 +33,7 @@ export default function VerifyEmail() {
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#bef264] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             >
               <span>Go to login</span>
-              <FaArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
         </div>

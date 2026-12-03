@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { FaArrowLeft, FaExclamationCircle, FaTimes } from "react-icons/fa";
+import { ArrowLeft, AlertCircle, X } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -63,7 +63,7 @@ function MemberProfile() {
     return (
       <main className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="w-full max-w-md rounded-3xl border border-rose-200 dark:border-rose-800/70 bg-white/85 dark:bg-slate-900/75 p-8 text-center space-y-4">
-          <FaExclamationCircle className="w-8 h-8 text-rose-500 mx-auto" aria-hidden="true" />
+          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" strokeWidth={1.85} aria-hidden="true" />
           <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
             {error || "No profile found"}
           </p>
@@ -71,7 +71,7 @@ function MemberProfile() {
             to="/teams"
             className="inline-flex items-center gap-2 rounded-full bg-[#a3e635] px-5 py-2 text-xs sm:text-sm font-bold text-slate-950 hover:bg-[#bef264] transition-colors"
           >
-            <FaArrowLeft className="w-3 h-3" aria-hidden="true" />
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
             <span>Back to teams</span>
           </Link>
         </div>
@@ -116,7 +116,7 @@ function MemberProfile() {
             )}
 
             {user.role === "admin" && (
-              <span className="inline-block mb-4 px-3 py-1 rounded-full bg-indigo-950 dark:bg-indigo-600 text-xs font-mono font-semibold text-white">
+              <span className="inline-block mb-4 px-3 py-1 rounded-full bg-slate-950 dark:bg-indigo-600 text-xs font-mono font-semibold text-white">
                 Admin
               </span>
             )}
@@ -180,7 +180,7 @@ function MemberProfile() {
                 aria-label="Close enlarged avatar"
                 className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-900 text-white border border-slate-700 flex items-center justify-center hover:bg-slate-800"
               >
-                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
               <motion.img
                 initial={{ scale: 0.92, opacity: 0 }}

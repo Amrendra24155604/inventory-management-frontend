@@ -1,13 +1,13 @@
 import { useEffect, useState, useMemo } from "react";
 import {
-  FaUndo,
-  FaCheckCircle,
-  FaClock,
-  FaTimesCircle,
-  FaPauseCircle,
-  FaCheck,
-  FaTimes,
-} from "react-icons/fa";
+  RotateCcw,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  PauseCircle,
+  Check,
+  X,
+} from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { authenticatedFetch } from "../../utils/auth.js";
@@ -15,11 +15,11 @@ import { authenticatedFetch } from "../../utils/auth.js";
 const statusOptions = ["approved", "pending", "returned", "declined", "onHold"];
 
 const statusIcons = {
-  approved: <FaCheckCircle className="w-3.5 h-3.5" aria-hidden="true" />,
-  pending: <FaClock className="w-3.5 h-3.5" aria-hidden="true" />,
-  returned: <FaUndo className="w-3.5 h-3.5" aria-hidden="true" />,
-  declined: <FaTimesCircle className="w-3.5 h-3.5" aria-hidden="true" />,
-  onHold: <FaPauseCircle className="w-3.5 h-3.5" aria-hidden="true" />,
+  approved: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  pending: <Clock className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  returned: <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  declined: <XCircle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  onHold: <PauseCircle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
 };
 
 const statusLabels = {
@@ -199,7 +199,7 @@ export default function BorrowList() {
                   <motion.span
                     layoutId="my-borrows-tab"
                     transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                    className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600"
+                    className="absolute inset-0 rounded-full bg-slate-950 dark:bg-indigo-600"
                   />
                 )}
                 <span className="relative z-10">{statusIcons[status]}</span>
@@ -273,7 +273,7 @@ export default function BorrowList() {
                           <span>{new Date(req.expiry).toLocaleDateString()}</span>
                           {new Date(req.expiry) < new Date() && (
                             <span className="text-[11px] font-semibold text-rose-700 bg-rose-100 dark:bg-rose-900/60 dark:text-rose-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                              <FaClock className="w-3 h-3" aria-hidden="true" />
+                              <Clock className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                               Expired
                             </span>
                           )}
@@ -345,7 +345,7 @@ export default function BorrowList() {
                             onClick={() => openReturnForm(req)}
                             className="inline-flex items-center gap-2 rounded-full bg-sky-600 hover:bg-sky-500 px-5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
                           >
-                            <FaUndo className="w-3.5 h-3.5" aria-hidden="true" />
+                            <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                             <span>Return items</span>
                           </button>
                         )}
@@ -372,7 +372,7 @@ export default function BorrowList() {
                             aria-label="Close return form"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                           >
-                            <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                            <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                           </button>
                         </div>
 
@@ -502,7 +502,7 @@ export default function BorrowList() {
                             onClick={handleReturnSubmit}
                             className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-5 py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-60 transition-colors"
                           >
-                            <FaCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                             <span>
                               {submittingReturn
                                 ? "Submitting..."

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import emailjs from "emailjs-com";
 import { toast } from "sonner";
-import { FaCheckCircle, FaExclamationCircle, FaPaperPlane } from "react-icons/fa";
+import { CheckCircle2, AlertCircle, Send } from "lucide-react";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { Meteors } from "@/components/ui/meteors";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -163,9 +163,9 @@ function Contact() {
                   }`}
                 >
                   {status.type === "success" ? (
-                    <FaCheckCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : (
-                    <FaExclamationCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                   )}
                   <span>{status.text}</span>
                 </div>
@@ -178,7 +178,7 @@ function Contact() {
                 shimmerColor="#f7fee7"
                 className="gap-2 text-sm font-bold text-slate-950 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <FaPaperPlane className="w-3.5 h-3.5" aria-hidden="true" />
+                <Send className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                 <span>{sending ? "Sending..." : "Send message"}</span>
               </ShimmerButton>
             </form>

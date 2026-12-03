@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
-import { FaExclamationCircle, FaIdBadge, FaShieldAlt, FaBoxes, FaArrowLeft } from "react-icons/fa";
+import { AlertCircle, BadgeCheck, ShieldCheck, Boxes, ArrowLeft } from "lucide-react";
 import { auth, provider } from "../../../firebase.js";
 import { signInWithPopup } from "firebase/auth";
 import { DotPattern } from "@/components/ui/dot-pattern";
@@ -106,7 +106,7 @@ function Login() {
         {/* Left: Lab Identity Panel */}
         <BlurFade
           delay={0.05}
-          className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-indigo-950 dark:bg-[#090d16] text-white p-8 flex-col justify-between shadow-xl"
+          className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-950 dark:bg-[#090d16] text-white p-8 flex-col justify-between shadow-xl"
         >
           <DotPattern
             className={cn(
@@ -125,7 +125,7 @@ function Login() {
               to="/"
               className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 hover:text-white transition-colors"
             >
-              <FaArrowLeft className="w-3 h-3" aria-hidden="true" />
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               <span>Back to overview</span>
             </Link>
 
@@ -149,15 +149,15 @@ function Login() {
           <div className="relative z-10 space-y-3 pt-8">
             {[
               {
-                icon: FaBoxes,
+                icon: Boxes,
                 text: "Check live component stock before heading to the lab",
               },
               {
-                icon: FaIdBadge,
+                icon: BadgeCheck,
                 text: "Every borrow stays linked to your KIIT roll-number profile",
               },
               {
-                icon: FaShieldAlt,
+                icon: ShieldCheck,
                 text: "Transparent coordinator approval and return verification",
               },
             ].map(({ icon: Icon, text }) => (
@@ -180,7 +180,7 @@ function Login() {
                 to="/"
                 className="inline-flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-sky-600"
               >
-                <FaArrowLeft className="w-3 h-3" aria-hidden="true" />
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                 <span>Home</span>
               </Link>
               <img
@@ -259,7 +259,7 @@ function Login() {
                       key={idx}
                       className="flex items-center gap-2 text-xs text-rose-700 dark:text-rose-300"
                     >
-                      <FaExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                       <span>{msg}</span>
                     </p>
                   ))}

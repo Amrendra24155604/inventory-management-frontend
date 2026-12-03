@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { FaBookOpen, FaSun, FaMoon } from "react-icons/fa";
-import { RxHamburgerMenu } from "react-icons/rx";
+import { useEffect, useId, useState } from "react";
+import { Menu, PackagePlus } from "lucide-react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion } from "motion/react";
 import Sidebar from "../Sidebar/Sidebar";
@@ -16,6 +15,7 @@ const navItems = [
 ];
 
 function Header({ user }) {
+  const maskId = useId();
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
@@ -76,7 +76,7 @@ function Header({ user }) {
               className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 bg-white/90 text-slate-700 hover:bg-slate-100 hover:text-sky-600 active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               aria-label="Open sidebar"
             >
-              <RxHamburgerMenu className="text-lg" aria-hidden="true" />
+              <Menu className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
             </button>
 
             <a
@@ -121,7 +121,7 @@ function Header({ user }) {
                         stiffness: 480,
                         damping: 36,
                       }}
-                      className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600"
+                      className="absolute inset-0 rounded-full bg-slate-950 dark:bg-indigo-600"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -132,18 +132,111 @@ function Header({ user }) {
 
           {/* Right side */}
           <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-            <button
+            <motion.button
               type="button"
-              onClick={toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 bg-white/90 text-slate-700 hover:bg-slate-100 active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              onClick={(e) => toggleTheme(e)}
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.88 }}
+              transition={{ type: "spring", stiffness: 450, damping: 24 }}
+              className="group relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-900 shadow-xs hover:border-slate-400 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-[#a3e635]/40 dark:bg-[#0a0e17] dark:text-[#a3e635] dark:hover:border-[#a3e635]/80 dark:shadow-[0_0_14px_rgba(163,230,53,0.16)]"
               aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {darkMode ? (
-                <FaSun className="text-amber-400 text-sm" aria-hidden="true" />
-              ) : (
-                <FaMoon className="text-slate-700 text-sm" aria-hidden="true" />
-              )}
-            </button>
+              <span
+                className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-slate-950/[0.04] dark:bg-[#a3e635]/10"
+                aria-hidden="true"
+              />
+
+              <motion.svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="relative z-10 w-[18px] h-[18px]"
+                initial={false}
+                animate={{ rotate: darkMode ? 90 : 0 }}
+                transition={{ type: "spring", stiffness: 240, damping: 18 }}
+                aria-hidden="true"
+              >
+                <mask id={maskId}>
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                  <motion.circle
+                    r="8"
+                    fill="black"
+                    initial={false}
+                    animate={{
+                      cx: darkMode ? 32 : 16.5,
+                      cy: darkMode ? -4 : 7.5,
+                    }}
+                    transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                  />
+                </mask>
+
+                <motion.circle
+                  cx="12"
+                  cy="12"
+                  fill="currentColor"
+                  stroke="none"
+                  mask={`url(#${maskId})`}
+                  initial={false}
+                  animate={{ r: darkMode ? 4.75 : 8 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 20 }}
+                />
+
+                <motion.circle
+                  cx="18.5"
+                  cy="5.5"
+                  r="1.15"
+                  fill="currentColor"
+                  stroke="none"
+                  initial={false}
+                  animate={{
+                    scale: darkMode ? 0 : 1,
+                    opacity: darkMode ? 0 : 1,
+                  }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 360,
+                    damping: 20,
+                    delay: darkMode ? 0 : 0.08,
+                  }}
+                  style={{ transformOrigin: "18.5px 5.5px" }}
+                />
+
+                {[
+                  [12, 1.5, 12, 3.6],
+                  [19.42, 4.58, 17.94, 6.06],
+                  [22.5, 12, 20.4, 12],
+                  [19.42, 19.42, 17.94, 17.94],
+                  [12, 22.5, 12, 20.4],
+                  [4.58, 19.42, 6.06, 17.94],
+                  [1.5, 12, 3.6, 12],
+                  [4.58, 4.58, 6.06, 6.06],
+                ].map(([x1, y1, x2, y2], idx) => (
+                  <motion.line
+                    key={idx}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="currentColor"
+                    initial={false}
+                    animate={{
+                      opacity: darkMode ? 1 : 0,
+                      scale: darkMode ? 1 : 0.3,
+                    }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 360,
+                      damping: 22,
+                      delay: darkMode ? idx * 0.022 : 0,
+                    }}
+                    style={{ transformOrigin: "12px 12px" }}
+                  />
+                ))}
+              </motion.svg>
+            </motion.button>
 
             {isLoggedIn ? (
               <button
@@ -151,7 +244,7 @@ function Header({ user }) {
                 onClick={() => navigate("/inventory")}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-xs hover:bg-[#bef264] active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
-                <FaBookOpen className="text-xs sm:text-sm" aria-hidden="true" />
+                <PackagePlus className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 <span>Borrow</span>
               </button>
             ) : (

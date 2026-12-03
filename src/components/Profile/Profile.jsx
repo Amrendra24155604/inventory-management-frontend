@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { FaEdit, FaExclamationCircle, FaSave } from "react-icons/fa";
+import { Pencil, AlertCircle, Save } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -245,7 +245,7 @@ function CompleteProfile() {
                         key={idx}
                         className="flex items-center gap-2 text-xs sm:text-sm text-rose-700 dark:text-rose-300"
                       >
-                        <FaExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                         <span>{msg}</span>
                       </p>
                     ))}
@@ -258,7 +258,7 @@ function CompleteProfile() {
                     disabled={loading}
                     className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm hover:bg-[#bef264] disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                   >
-                    <FaSave className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Save className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                     <span>{loading ? "Saving..." : "Save profile"}</span>
                   </button>
                   {profileData?.rollNumber && (
@@ -282,7 +282,7 @@ function CompleteProfile() {
                 className="flex flex-col items-center text-center"
               >
                 {profileData?.role === "admin" && (
-                  <span className="mb-3 px-3 py-1 rounded-full bg-indigo-950 dark:bg-indigo-600 text-xs font-mono font-semibold text-white">
+                  <span className="mb-3 px-3 py-1 rounded-full bg-slate-950 dark:bg-indigo-600 text-xs font-mono font-semibold text-white">
                     Admin
                   </span>
                 )}
@@ -330,7 +330,7 @@ function CompleteProfile() {
                   onClick={handleEdit}
                   className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm hover:bg-[#bef264] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
-                  <FaEdit className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Pencil className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                   <span>Edit profile</span>
                 </button>
               </motion.div>

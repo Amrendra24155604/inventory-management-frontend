@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
-import { FaCheckCircle, FaTimesCircle, FaSyncAlt, FaExclamationCircle } from "react-icons/fa";
+import { CheckCircle2, XCircle, RefreshCw, AlertCircle } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -80,8 +80,9 @@ export default function ViewAdminRequests() {
             disabled={loading}
             className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
           >
-            <FaSyncAlt
+            <RefreshCw
               className={`w-3.5 h-3.5 ${loading ? "animate-spin text-sky-500" : ""}`}
+              strokeWidth={2}
               aria-hidden="true"
             />
             <span>Refresh</span>
@@ -94,7 +95,7 @@ export default function ViewAdminRequests() {
             className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/90 dark:bg-rose-950/50 p-4 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
           >
             <span className="flex items-center gap-2">
-              <FaExclamationCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
               {error}
             </span>
             <button
@@ -160,7 +161,7 @@ export default function ViewAdminRequests() {
                         disabled={actioningId === user._id}
                         className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
                       >
-                        <FaCheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>Accept</span>
                       </button>
                       <button
@@ -169,7 +170,7 @@ export default function ViewAdminRequests() {
                         disabled={actioningId === user._id}
                         className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
                       >
-                        <FaTimesCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <XCircle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>Decline</span>
                       </button>
                     </div>

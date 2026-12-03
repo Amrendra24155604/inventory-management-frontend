@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { FaSearch, FaTimes, FaUsers } from "react-icons/fa";
+import { Search, X, Users } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -84,8 +84,9 @@ function Teams() {
 
           {/* Search */}
           <div className="relative w-full sm:w-72">
-            <FaSearch
+            <Search
               className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={2}
               aria-hidden="true"
             />
             <input
@@ -103,7 +104,7 @@ function Teams() {
                 aria-label="Clear search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
-                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -136,7 +137,7 @@ function Teams() {
                   <motion.span
                     layoutId="teams-domain-pill"
                     transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                    className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600 -z-0"
+                    className="absolute inset-0 rounded-full bg-slate-950 dark:bg-indigo-600 -z-0"
                   />
                 )}
                 <span className="relative z-10">{domain}</span>
@@ -161,7 +162,7 @@ function Teams() {
               {selectedTeam}
             </h2>
             <span className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              <FaUsers className="w-3.5 h-3.5" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               {members.length} {members.length === 1 ? "member" : "members"}
             </span>
           </div>

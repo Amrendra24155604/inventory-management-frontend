@@ -1,22 +1,22 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  FaClock,
-  FaCheckCircle,
-  FaTimesCircle,
-  FaPauseCircle,
-  FaHistory,
-  FaExchangeAlt,
-  FaExclamationTriangle,
-  FaCheck,
-  FaTimes,
-  FaPause,
-  FaBoxOpen,
-  FaTrashAlt,
-  FaSyncAlt,
-  FaSearch,
-  FaExclamationCircle,
-} from "react-icons/fa";
+  Clock,
+  CheckCircle2,
+  XCircle,
+  PauseCircle,
+  History,
+  ArrowLeftRight,
+  AlertTriangle,
+  Check,
+  X,
+  Pause,
+  PackageOpen,
+  Trash2,
+  RefreshCw,
+  Search,
+  AlertCircle,
+} from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 
 const statusOptions = [
@@ -30,13 +30,13 @@ const statusOptions = [
 ];
 
 const statusIcons = {
-  pending: <FaClock className="w-3.5 h-3.5" aria-hidden="true" />,
-  approved: <FaCheckCircle className="w-3.5 h-3.5" aria-hidden="true" />,
-  declined: <FaTimesCircle className="w-3.5 h-3.5" aria-hidden="true" />,
-  "on-hold": <FaPauseCircle className="w-3.5 h-3.5" aria-hidden="true" />,
-  returned: <FaHistory className="w-3.5 h-3.5" aria-hidden="true" />,
-  return: <FaExchangeAlt className="w-3.5 h-3.5" aria-hidden="true" />,
-  expired: <FaExclamationTriangle className="w-3.5 h-3.5" aria-hidden="true" />,
+  pending: <Clock className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  approved: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  declined: <XCircle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  "on-hold": <PauseCircle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  returned: <History className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  return: <ArrowLeftRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
+  expired: <AlertTriangle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />,
 };
 
 const statusLabels = {
@@ -264,8 +264,9 @@ export default function AdminBorrowApproval() {
             disabled={isRefreshing}
             className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <FaSyncAlt
+            <RefreshCw
               className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-sky-500" : ""}`}
+              strokeWidth={2}
               aria-hidden="true"
             />
             <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -303,7 +304,7 @@ export default function AdminBorrowApproval() {
                     <motion.span
                       layoutId="borrow-approval-tab"
                       transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                      className="absolute inset-0 rounded-full bg-indigo-950 dark:bg-indigo-600"
+                      className="absolute inset-0 rounded-full bg-slate-950 dark:bg-indigo-600"
                     />
                   )}
                   <span
@@ -330,8 +331,9 @@ export default function AdminBorrowApproval() {
 
           {/* Search Bar */}
           <div className="relative max-w-md">
-            <FaSearch
+            <Search
               className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={2}
               aria-hidden="true"
             />
             <input
@@ -349,7 +351,7 @@ export default function AdminBorrowApproval() {
                 aria-label="Clear search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
-                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -362,7 +364,7 @@ export default function AdminBorrowApproval() {
             className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/90 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 text-xs sm:text-sm"
           >
             <div className="flex items-center gap-2.5">
-              <FaExclamationCircle className="w-4 h-4 flex-shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600 dark:text-rose-400" strokeWidth={2} aria-hidden="true" />
               <span>{fetchError}</span>
             </div>
             <button
@@ -497,7 +499,7 @@ export default function AdminBorrowApproval() {
                           <span>{new Date(req.expiry).toLocaleDateString()}</span>
                           {isExpired && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-100 dark:bg-rose-900/70 dark:text-rose-200 px-2 py-0.5 rounded-full">
-                              <FaClock className="w-3 h-3" aria-hidden="true" />
+                              <Clock className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                               Expired
                             </span>
                           )}
@@ -571,7 +573,7 @@ export default function AdminBorrowApproval() {
                       !isExpired && (
                         <>
                           <ActionButton
-                            icon={<FaCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+                            icon={<Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />}
                             label="Approve borrow"
                             color="bg-sky-600 hover:bg-sky-500"
                             loading={loadingActions[`${req._id}-approveBorrow`]}
@@ -579,7 +581,7 @@ export default function AdminBorrowApproval() {
                           />
                           {selectedStatus === "pending" && (
                             <ActionButton
-                              icon={<FaPause className="w-3 h-3" aria-hidden="true" />}
+                              icon={<Pause className="w-3 h-3" strokeWidth={2} aria-hidden="true" />}
                               label="Put on hold"
                               color="bg-amber-600 hover:bg-amber-500"
                               loading={loadingActions[`${req._id}-hold`]}
@@ -587,7 +589,7 @@ export default function AdminBorrowApproval() {
                             />
                           )}
                           <ActionButton
-                            icon={<FaTimes className="w-3.5 h-3.5" aria-hidden="true" />}
+                            icon={<X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />}
                             label="Decline"
                             color="bg-rose-600 hover:bg-rose-500"
                             loading={loadingActions[`${req._id}-decline`]}
@@ -613,7 +615,7 @@ export default function AdminBorrowApproval() {
                       (selectedStatus === "return" &&
                         req.returnStatus === "partial")) && (
                       <ActionButton
-                        icon={<FaBoxOpen className="w-3.5 h-3.5" aria-hidden="true" />}
+                        icon={<PackageOpen className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />}
                         label="Mark as returned"
                         color="bg-sky-600 hover:bg-sky-500"
                         loading={loadingActions[`${req._id}-returnDirect`]}
@@ -628,7 +630,7 @@ export default function AdminBorrowApproval() {
                             Delete this record?
                           </span>
                           <ActionButton
-                            icon={<FaTrashAlt className="w-3 h-3" aria-hidden="true" />}
+                            icon={<Trash2 className="w-3 h-3" strokeWidth={2} aria-hidden="true" />}
                             label="Confirm delete"
                             color="bg-rose-600 hover:bg-rose-500"
                             loading={loadingActions[`${req._id}-delete`]}
@@ -680,9 +682,9 @@ export default function AdminBorrowApproval() {
               }`}
             >
               {toast.type === "error" ? (
-                <FaExclamationCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
               ) : (
-                <FaCheckCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
               )}
               <span>{toast.text}</span>
             </div>

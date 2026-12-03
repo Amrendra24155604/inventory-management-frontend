@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  FaArrowRight,
-  FaBoxes,
-  FaIdBadge,
-  FaShieldAlt,
-  FaUserGraduate,
-  FaUserShield,
-} from "react-icons/fa";
+  ArrowRight,
+  Boxes,
+  BadgeCheck,
+  ShieldCheck,
+  GraduationCap,
+  UserCheck,
+} from "lucide-react";
 import { gsap, useGSAP, DUR, STAGGER, EASE } from "../../lib/gsap";
 import { AnimatedBeam } from "@/components/ui/animated-beam";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -19,17 +19,17 @@ import { cn } from "@/lib/utils";
 
 const heroCapabilities = [
   {
-    icon: FaBoxes,
+    icon: Boxes,
     title: "Live lab stock",
     desc: "See what IoT Labs has on the shelf before you start prototyping.",
   },
   {
-    icon: FaIdBadge,
+    icon: BadgeCheck,
     title: "Roll-number accountability",
     desc: "Every checkout is tied to a verified KIIT student profile and team.",
   },
   {
-    icon: FaShieldAlt,
+    icon: ShieldCheck,
     title: "Coordinator sign-off",
     desc: "Structured borrow approvals and return checks keep zero parts lost.",
   },
@@ -153,7 +153,7 @@ function Home() {
               className="gap-2.5 text-sm font-bold text-slate-950 shadow-sm border-lime-500/40"
             >
               <span>Browse Inventory</span>
-              <FaArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
             </ShimmerButton>
             <a
               href="#workflow"
@@ -213,7 +213,7 @@ function Home() {
                   nodeRef={memberRef}
                   active={activeStage === 0}
                   onClick={() => setActiveStage(0)}
-                  icon={<FaUserGraduate className="w-4 h-4" aria-hidden="true" />}
+                  icon={<GraduationCap className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />}
                   iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
                   title="Member"
                   subtitle="Request"
@@ -222,7 +222,7 @@ function Home() {
                   nodeRef={rollRef}
                   active={activeStage === 1}
                   onClick={() => setActiveStage(1)}
-                  icon={<FaIdBadge className="w-4 h-4" aria-hidden="true" />}
+                  icon={<BadgeCheck className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />}
                   iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
                   title="KIIT Roll #"
                   subtitle="Identity"
@@ -236,7 +236,7 @@ function Home() {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setActiveStage((s) => (s + 1) % FLOW_STAGES.length)}
-                  className="relative cursor-pointer flex items-center gap-3 rounded-2xl border-2 border-indigo-900/30 dark:border-slate-700/80 bg-indigo-950 dark:bg-[#0a0e17] text-white px-4 sm:px-5 py-3 shadow-xl shadow-indigo-950/20"
+                  className="relative cursor-pointer flex items-center gap-3 rounded-2xl border-2 border-slate-800 dark:border-slate-700/80 bg-slate-950 dark:bg-[#0a0e17] text-white px-4 sm:px-5 py-3 shadow-xl shadow-slate-950/20"
                 >
                   <motion.div
                     animate={{ rotate: 360 }}
@@ -265,7 +265,7 @@ function Home() {
                   nodeRef={adminRef}
                   active={activeStage === 2}
                   onClick={() => setActiveStage(2)}
-                  icon={<FaUserShield className="w-4 h-4" aria-hidden="true" />}
+                  icon={<UserCheck className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />}
                   iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
                   title="Coordinator"
                   subtitle="Approval"
@@ -274,7 +274,7 @@ function Home() {
                   nodeRef={stockRef}
                   active={activeStage === 3}
                   onClick={() => setActiveStage(3)}
-                  icon={<FaBoxes className="w-4 h-4" aria-hidden="true" />}
+                  icon={<Boxes className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />}
                   iconTone="bg-indigo-950/10 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300"
                   title="Lab Stock"
                   subtitle="Auto-Sync"
