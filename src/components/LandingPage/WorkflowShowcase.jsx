@@ -3,6 +3,7 @@ import { Boxes, ClipboardCheck, BadgeCheck } from "lucide-react";
 import { gsap, ScrollTrigger, useGSAP } from "../../lib/gsap";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { SplitHeading } from "@/components/ui/split-heading";
 
 const WORKFLOW_STEPS = [
   {
@@ -104,9 +105,13 @@ function WorkflowShowcase() {
   return (
     <div ref={containerRef} className="w-full">
       <div className="mb-10 lg:mb-14 max-w-2xl">
-        <h2 className="type-section font-bold text-slate-900 dark:text-white font-display">
+        <SplitHeading
+          variant="underline"
+          highlightWord="request to return."
+          className="type-section font-bold text-slate-900 dark:text-white font-display"
+        >
           Built around accountability from request to return.
-        </h2>
+        </SplitHeading>
         <p className="mt-3 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           Three connected stages keep shared hardware moving between student
           teams without losing track of a single sensor.

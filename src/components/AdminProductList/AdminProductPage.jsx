@@ -302,11 +302,11 @@ export default function AdminProductPage({ menuOpen = false }) {
         {/* Products List */}
         <div className="mb-12">
           <BlurFade delay={0.08} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
                 All Products
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap flex-shrink-0 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800">
                 <NumberTicker value={filteredProducts.length} /> items
               </span>
             </div>

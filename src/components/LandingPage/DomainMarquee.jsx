@@ -1,5 +1,6 @@
 import { Marquee } from "@/components/ui/marquee";
 import { BlurFade } from "@/components/ui/blur-fade";
+import { SplitHeading } from "@/components/ui/split-heading";
 
 const LAB_DOMAINS = [
   "IOT & Embedded",
@@ -41,9 +42,13 @@ function DomainMarquee() {
   return (
     <div className="w-full space-y-6">
       <BlurFade delay={0.05} inView className="max-w-2xl">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
+        <SplitHeading
+          variant="wave"
+          highlightWord="hardware bench."
+          className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display"
+        >
           Built for every domain team and hardware bench.
-        </h2>
+        </SplitHeading>
         <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
           Shared equipment across 11 student engineering and creative domains at
           IoT Labs.

@@ -16,6 +16,7 @@ import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { SplitHeading } from "@/components/ui/split-heading";
 import { cn } from "@/lib/utils";
 
 const heroCapabilities = [
@@ -128,14 +129,15 @@ function Home() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
         {/* Left: Editorial Hero Copy */}
         <div className="lg:col-span-6 space-y-6">
-          <motion.h1
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          <SplitHeading
+            as="h1"
+            variant="kinetic"
+            highlightWord="lab component."
+            immediate
             className="type-hero font-bold text-slate-900 dark:text-white font-display"
           >
             Track, borrow, and return every lab component.
-          </motion.h1>
+          </SplitHeading>
 
           <p className="hero-stagger text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
             InventoryPro is the hardware checkout system for IoT Labs at KIIT.

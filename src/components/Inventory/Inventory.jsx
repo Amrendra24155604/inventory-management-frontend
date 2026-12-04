@@ -208,11 +208,11 @@ export default function Inventory() {
           className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
         >
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
                 Component Inventory
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap flex-shrink-0 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800">
                 <NumberTicker value={filteredProducts.length} /> items
               </span>
             </div>

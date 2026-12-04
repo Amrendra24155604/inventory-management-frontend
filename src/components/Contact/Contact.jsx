@@ -7,6 +7,7 @@ import { Meteors } from "@/components/ui/meteors";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { BlurFade } from "@/components/ui/blur-fade";
+import { SplitHeading } from "@/components/ui/split-heading";
 import { cn } from "@/lib/utils";
 
 function Contact() {
@@ -56,9 +57,13 @@ function Contact() {
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left: Lab Contact Details */}
         <BlurFade delay={0.05} inView className="lg:col-span-5 space-y-5">
-          <h2 className="type-section font-bold text-slate-900 dark:text-white font-display">
+          <SplitHeading
+            variant="decode"
+            highlightWord="lab network."
+            className="type-section font-bold text-slate-900 dark:text-white font-display"
+          >
             Plug into the lab network.
-          </h2>
+          </SplitHeading>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
             Questions about borrowing components, joining a domain team, or
             coordinating hardware for a campus event? Drop a note—the

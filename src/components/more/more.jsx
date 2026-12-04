@@ -4,6 +4,7 @@ import { motion as Motion, useReducedMotion } from "motion/react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
+import { SplitHeading } from "@/components/ui/split-heading";
 
 const workspaceLinks = [
   {
@@ -38,9 +39,13 @@ function More() {
   return (
     <div className="w-full space-y-10">
       <BlurFade delay={0.05} inView className="max-w-2xl">
-        <h2 className="type-section font-bold text-slate-900 dark:text-white font-display">
+        <SplitHeading
+          variant="underline"
+          highlightWord="workspace."
+          className="type-section font-bold text-slate-900 dark:text-white font-display"
+        >
           Jump straight into the workspace.
-        </h2>
+        </SplitHeading>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           Everything you need to discover parts, coordinate with your domain
           team, and track active hardware checkouts.
