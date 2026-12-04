@@ -98,15 +98,15 @@ function Header({ user }) {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-2.5 pointer-events-none">
+      <header className="fixed top-0 left-0 right-0 z-50 px-2 sm:px-6 pt-2.5 pointer-events-none">
         <div
-          className={`pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-5 py-2 rounded-full border transition-all duration-300 ${isScrolled
+          className={`pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full border transition-all duration-300 ${isScrolled
             ? "border-black bg-white/85 dark:border-slate-800/90 dark:bg-[#070b14]/90 backdrop-blur-xl shadow-lg shadow-slate-950/5"
             : "border-black bg-white/65 dark:border-slate-800/60 dark:bg-[#070b14]/75 backdrop-blur-md shadow-xs"
             }`}
         >
           {/* Left: menu + logo */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <motion.button
               type="button"
               onClick={() => setShowSidebar(true)}
@@ -115,7 +115,7 @@ function Header({ user }) {
               whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
               transition={{ type: "spring", stiffness: 450, damping: 24 }}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#a3e635]"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 flex-shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#a3e635]"
               aria-label="Open sidebar"
               aria-expanded={showSidebar}
             >
@@ -185,9 +185,9 @@ function Header({ user }) {
               onHoverStart={() => setBrandHovered(true)}
               onHoverEnd={() => setBrandHovered(false)}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-              className="group relative flex items-center gap-2.5 rounded-full pr-3 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="group relative flex items-center gap-2 sm:gap-2.5 rounded-full pr-1 sm:pr-3 py-0.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <span className="relative inline-flex items-center justify-center">
+              <span className="relative inline-flex items-center justify-center flex-shrink-0">
                 {!prefersReducedMotion && (
                   <motion.span
                     aria-hidden="true"
@@ -202,25 +202,25 @@ function Header({ user }) {
                 )}
                 <BrandLogo
                   alt="IoT Labs"
-                  className="h-8 w-8 ring-1 ring-slate-200/80 dark:ring-slate-700/80 transition-transform duration-300 group-hover:scale-105"
+                  className="h-7 w-7 sm:h-8 sm:w-8 ring-1 ring-slate-200/80 dark:ring-slate-700/80 transition-transform duration-300 group-hover:scale-105"
                 />
               </span>
 
-              <span className="relative flex flex-col">
-                <span className="flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight font-display text-slate-900 dark:text-slate-50">
-                  <span className="inline-block min-w-[4.4rem] tabular-nums">
+              <span className="relative flex flex-col min-w-0">
+                <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-bold tracking-tight font-display text-slate-900 dark:text-slate-50 whitespace-nowrap">
+                  <span className="inline-block sm:min-w-[4.4rem] tabular-nums">
                     <span className="text-indigo-700 dark:text-[#a3e635] transition-colors">
                       {brandLabel.slice(0, 3)}
                     </span>
                     <span>{brandLabel.slice(3)}</span>
                   </span>
 
-                  {/* Precision SVG signal waveform (replaces generic dot) */}
+                  {/* Precision SVG signal waveform (hidden on mobile to keep header compact) */}
                   <svg
                     viewBox="0 0 26 14"
                     fill="none"
                     aria-hidden="true"
-                    className="w-6 h-3.5 text-indigo-600 dark:text-[#a3e635] flex-shrink-0"
+                    className="hidden sm:block w-6 h-3.5 text-indigo-600 dark:text-[#a3e635] flex-shrink-0"
                   >
                     <path
                       d="M1 8 H5 L7.5 2.5 L11 11.5 L14.5 4 L17 8 H25"
@@ -322,14 +322,14 @@ function Header({ user }) {
           </nav>
 
           {/* Right side */}
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
             <motion.button
               type="button"
               onClick={(e) => toggleTheme(e)}
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.88 }}
               transition={{ type: "spring", stiffness: 450, damping: 24 }}
-              className="group relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-900 shadow-xs hover:border-slate-400 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-[#a3e635]/40 dark:bg-[#0a0e17] dark:text-[#a3e635] dark:hover:border-[#a3e635]/80 dark:shadow-[0_0_14px_rgba(163,230,53,0.16)]"
+              className="group relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-900 shadow-xs hover:border-slate-400 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-[#a3e635]/40 dark:bg-[#0a0e17] dark:text-[#a3e635] dark:hover:border-[#a3e635]/80 dark:shadow-[0_0_14px_rgba(163,230,53,0.16)]"
               aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
               <span
@@ -438,7 +438,7 @@ function Header({ user }) {
                 whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
                 transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#a3e635] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-xs hover:bg-[#bef264] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-[#a3e635] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-xs hover:bg-[#bef264] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 <motion.svg
                   viewBox="0 0 24 24"
