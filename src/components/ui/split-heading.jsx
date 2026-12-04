@@ -91,7 +91,7 @@ export function SplitHeading({
     }
     if (!inView && !immediate) return;
 
-    const glyphs = "01X#ΔΩλ";
+    const glyphs = "01x+*";
     let frame = 0;
     const timer = setInterval(() => {
       frame += 1;
@@ -127,7 +127,7 @@ export function SplitHeading({
       return (
         <>
           {before}
-          <span className="text-indigo-700 dark:text-[#a3e635]">
+          <span className="inline-block whitespace-nowrap text-indigo-700 dark:text-[#a3e635]">
             {decodedWord}
           </span>
           {after}
