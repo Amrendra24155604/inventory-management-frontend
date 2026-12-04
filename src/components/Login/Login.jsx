@@ -9,6 +9,8 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import { AuthLabIllustration } from "@/components/svg/ProductIllustrations";
 
 function Login() {
   const API_PORT = (import.meta.env.VITE_API_PORT || "http://localhost:8000").trim();
@@ -130,10 +132,9 @@ function Login() {
             </Link>
 
             <div className="flex items-center gap-3 pt-2">
-              <img
-                src="/image.png"
+              <BrandLogo
                 alt="IoT Labs logo"
-                className="w-10 h-10 rounded-full ring-1 ring-white/20 bg-white/10"
+                className="w-10 h-10 ring-1 ring-white/20 bg-white/10"
               />
               <div>
                 <p className="text-base font-bold font-display">InventoryPro</p>
@@ -144,9 +145,11 @@ function Login() {
             <h2 className="text-2xl font-bold tracking-tight font-display leading-snug">
               Hardware checkout built for student builders.
             </h2>
+
+            <AuthLabIllustration className="w-full max-w-[270px] h-auto pt-1" />
           </div>
 
-          <div className="relative z-10 space-y-3 pt-8">
+          <div className="relative z-10 space-y-3 pt-6">
             {[
               {
                 icon: Boxes,
@@ -165,7 +168,7 @@ function Login() {
                 key={text}
                 className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-slate-200"
               >
-                <Icon className="w-4 h-4 text-sky-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <Icon className="w-4 h-4 text-[#a3e635] flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{text}</span>
               </div>
             ))}
@@ -178,15 +181,14 @@ function Login() {
             <div className="flex items-center justify-between mb-6 lg:hidden">
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-sky-600"
+                className="inline-flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-[#a3e635]"
               >
                 <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                 <span>Home</span>
               </Link>
-              <img
-                src="/image.png"
+              <BrandLogo
                 alt="IoT Labs"
-                className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                className="w-8 h-8 ring-1 ring-slate-200 dark:ring-slate-700"
               />
             </div>
 

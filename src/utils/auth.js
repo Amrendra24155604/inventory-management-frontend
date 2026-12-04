@@ -1,12 +1,24 @@
 const API_PORT = (import.meta.env.VITE_API_PORT || "http://localhost:8000").trim();
 
+let refreshPromise = null;
+let currentUserPromise = null;
+let wakePromise = null;
+
+const logPerf = (label, startTime, extra = "") => {
+  const elapsed = (performance.now() - startTime).toFixed(1);
+  console.info(`[perf] ${label}: ${elapsed}ms${extra ? ` (${extra})` : ""}`);
+};
+
 /**
  * Gets cached user from localStorage immediately (0ms latency for instant UI rendering)
  */
 export const getCachedUser = () => {
+  const t0 = performance.now();
   try {
     const userStr = localStorage.getItem("cachedUser");
-    return userStr ? JSON.parse(userStr) : null;
+    const parsed = userStr ? JSON.parse(userStr) : null;
+    logPerf("getCachedUser", t0, parsed ? "cache hit" : "cache miss");
+    return parsed;
   } catch {
     return null;
   }
@@ -36,60 +48,98 @@ export const clearAuthData = () => {
 };
 
 /**
- * Refresh access token using stored refresh token or cookies
+ * Non-blocking background wake-up ping for Render free-tier cold starts.
+ * Runs at most once per page session.
  */
-export const refreshAuthToken = async () => {
-  try {
-    const refreshToken = localStorage.getItem("refreshToken");
+export const wakeBackend = () => {
+  if (wakePromise) return wakePromise;
+  const t0 = performance.now();
 
-    // Try POST with body first
-    const resPost = await fetch(`${API_PORT}/api/v1/auth/refresh-token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({ refreshToken }),
+  wakePromise = fetch(`${API_PORT}/api/v1/healthcheck/`, {
+    method: "GET",
+  })
+    .then((res) => {
+      logPerf("healthcheck (Render wake-up)", t0, `status ${res.status}`);
+      return res.ok;
+    })
+    .catch(() => {
+      logPerf("healthcheck (Render wake-up)", t0, "network error");
+      return false;
     });
 
-    if (resPost.ok) {
-      const data = await resPost.json();
-      const payload = data?.data || data;
-      if (payload?.accessToken) {
-        localStorage.setItem("accessToken", payload.accessToken);
-        if (payload.refreshToken) {
-          localStorage.setItem("refreshToken", payload.refreshToken);
-        }
-        return true;
-      }
-    }
-
-    // Fallback to GET with cookie
-    const resGet = await fetch(`${API_PORT}/api/v1/auth/refresh-token`, {
-      method: "GET",
-      credentials: "include",
-    });
-
-    if (resGet.ok) {
-      const data = await resGet.json();
-      const payload = data?.data || data;
-      if (payload?.accessToken) {
-        localStorage.setItem("accessToken", payload.accessToken);
-        if (payload.refreshToken) {
-          localStorage.setItem("refreshToken", payload.refreshToken);
-        }
-        return true;
-      }
-    }
-
-    return false;
-  } catch {
-    return false;
-  }
+  return wakePromise;
 };
 
 /**
- * Fetch authenticated resource with auto token refresh on 401
+ * Refresh access token using stored refresh token or cookies.
+ * Deduplicates concurrent 401 callers onto a single shared promise.
+ */
+export const refreshAuthToken = async () => {
+  if (refreshPromise) return refreshPromise;
+
+  const t0 = performance.now();
+  refreshPromise = (async () => {
+    try {
+      const refreshToken = localStorage.getItem("refreshToken");
+
+      // Try POST with body first
+      const resPost = await fetch(`${API_PORT}/api/v1/auth/refresh-token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (resPost.ok) {
+        const data = await resPost.json();
+        const payload = data?.data || data;
+        if (payload?.accessToken) {
+          localStorage.setItem("accessToken", payload.accessToken);
+          if (payload.refreshToken) {
+            localStorage.setItem("refreshToken", payload.refreshToken);
+          }
+          logPerf("refreshAuthToken (POST)", t0, "success");
+          return true;
+        }
+      }
+
+      // Fallback to GET with cookie
+      const resGet = await fetch(`${API_PORT}/api/v1/auth/refresh-token`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      if (resGet.ok) {
+        const data = await resGet.json();
+        const payload = data?.data || data;
+        if (payload?.accessToken) {
+          localStorage.setItem("accessToken", payload.accessToken);
+          if (payload.refreshToken) {
+            localStorage.setItem("refreshToken", payload.refreshToken);
+          }
+          logPerf("refreshAuthToken (GET)", t0, "success");
+          return true;
+        }
+      }
+
+      logPerf("refreshAuthToken", t0, "failed");
+      return false;
+    } catch {
+      logPerf("refreshAuthToken", t0, "error");
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+};
+
+/**
+ * Fetch authenticated resource with single-flight auto token refresh on 401
+ * and a strict single-retry guard to prevent infinite refresh loops.
  */
 export const authenticatedFetch = async (url, options = {}) => {
   const token = localStorage.getItem("accessToken");
@@ -108,15 +158,19 @@ export const authenticatedFetch = async (url, options = {}) => {
 
   let response = await fetch(url, fetchOptions);
 
-  if (response.status === 401) {
-    // Attempt silent token refresh
+  if (response.status === 401 && !options._retried) {
     const refreshed = await refreshAuthToken();
     if (refreshed) {
       const newToken = localStorage.getItem("accessToken");
+      const retryHeaders = { ...fetchOptions.headers };
       if (newToken) {
-        fetchOptions.headers["Authorization"] = `Bearer ${newToken}`;
+        retryHeaders["Authorization"] = `Bearer ${newToken}`;
       }
-      response = await fetch(url, fetchOptions);
+      response = await fetch(url, {
+        ...fetchOptions,
+        headers: retryHeaders,
+        _retried: true,
+      });
     }
   }
 
@@ -124,32 +178,51 @@ export const authenticatedFetch = async (url, options = {}) => {
 };
 
 /**
- * Fetch current user with local caching & automatic token refresh on expiry
+ * Fetch current user with in-flight deduplication, local caching & automatic token refresh.
  */
 export const fetchCurrentUser = async () => {
-  try {
-    const res = await authenticatedFetch(`${API_PORT}/api/v1/auth/current-user`, {
-      method: "POST",
-    });
+  if (currentUserPromise) return currentUserPromise;
 
-    if (!res.ok) {
-      clearAuthData();
-      return null;
-    }
+  const t0 = performance.now();
+  currentUserPromise = (async () => {
+    try {
+      const res = await authenticatedFetch(
+        `${API_PORT}/api/v1/auth/current-user`,
+        { method: "POST" }
+      );
 
-    const data = await res.json();
-    const user = data?.data || null;
-    if (user) {
-      setCachedUser(user);
-    } else {
-      clearAuthData();
+      if (res.status === 401 || res.status === 403) {
+        clearAuthData();
+        logPerf("fetchCurrentUser", t0, `auth invalid (${res.status})`);
+        return null;
+      }
+
+      if (!res.ok) {
+        // Preserve cached user during transient 5xx / Render cold-start errors
+        logPerf("fetchCurrentUser", t0, `transient status ${res.status}`);
+        return getCachedUser();
+      }
+
+      const data = await res.json();
+      const user = data?.data || null;
+      if (user) {
+        setCachedUser(user);
+        logPerf("fetchCurrentUser", t0, "verified");
+      } else {
+        clearAuthData();
+        logPerf("fetchCurrentUser", t0, "empty user");
+      }
+      return user;
+    } catch (err) {
+      console.error("fetchCurrentUser error:", err);
+      logPerf("fetchCurrentUser", t0, "offline fallback");
+      return getCachedUser();
+    } finally {
+      currentUserPromise = null;
     }
-    return user;
-  } catch (err) {
-    console.error("fetchCurrentUser error:", err);
-    // Fallback to cached user if offline or network glitch
-    return getCachedUser();
-  }
+  })();
+
+  return currentUserPromise;
 };
 
 export const checkAuthStatus = async () => {

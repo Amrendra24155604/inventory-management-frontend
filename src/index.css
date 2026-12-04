@@ -31,6 +31,57 @@
   color: #0f172a;
 }
 
+/* Browser surface polish: scrollbars, focus rings, tabular numerals */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(79, 70, 229, 0.55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.25);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(163, 230, 53, 0.55);
+}
+
+:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #a3e635;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 html {
   transition: background-color 0.3s ease, color 0.3s ease;
   overscroll-behavior: none;
@@ -347,4 +398,21 @@ img {
 
 .animate-pulse-grid {
   animation: pulse-grid 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-glow,
+  .animate-spin-slow,
+  .animate-ping-orbit,
+  .animate-fade-in-up,
+  .animate-count,
+  .animate-pulse-grid,
+  .animate-marquee,
+  .animate-marquee-vertical,
+  .animate-shimmer-slide,
+  .animate-spin-around,
+  .animate-meteor,
+  .animate-meteor-effect {
+    animation: none !important;
+  }
 }

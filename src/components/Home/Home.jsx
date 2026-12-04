@@ -15,6 +15,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { DotPattern } from "@/components/ui/dot-pattern";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
 
 const heroCapabilities = [
@@ -50,9 +51,7 @@ const FLOW_STAGES = [
   },
   {
     id: 2,
-    tag: 3,
-    label: "03 APPROVAL",
-    tag2: "03 APPROVAL",
+    tag: "03 APPROVAL",
     text: "Coordinator reviews & approves checkout",
     endpoint: "PATCH /borrow/:id/approve",
   },
@@ -125,8 +124,8 @@ function Home() {
   const stageTag = currentStage.tag2 || currentStage.tag;
 
   return (
-    <div ref={rootRef} className="space-y-14 lg:space-y-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <div ref={rootRef} className="space-y-16 sm:space-y-20 lg:space-y-24">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
         {/* Left: Editorial Hero Copy */}
         <div className="lg:col-span-6 space-y-6">
           <motion.h1
@@ -185,10 +184,9 @@ function Home() {
             {/* Card Header */}
             <div className="relative z-10 flex items-center justify-between pb-4 mb-5 border-b border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <img
-                  src="/image.png"
+                <BrandLogo
                   alt="IoT Labs logo"
-                  className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                  className="w-8 h-8 ring-1 ring-slate-200 dark:ring-slate-700"
                 />
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white font-display">
@@ -243,10 +241,9 @@ function Home() {
                     transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
                     className="pointer-events-none absolute -inset-2 rounded-3xl border border-dashed border-[#a3e635]/50"
                   />
-                  <img
-                    src="/image.png"
+                  <BrandLogo
                     alt="InventoryPro Hub"
-                    className="w-7 h-7 rounded-full ring-1 ring-white/30"
+                    className="w-7 h-7 ring-1 ring-white/30"
                   />
                   <div>
                     <p className="text-xs font-bold text-white font-display">
@@ -303,16 +300,18 @@ function Home() {
               </AnimatePresence>
             </div>
 
-            {/* Fast Bidirectional Beams */}
+            {/* Fast Bidirectional Beams (first 3 move together, 4th moves alone) */}
             <AnimatedBeam
               containerRef={beamContainerRef}
               fromRef={memberRef}
               toRef={hubRef}
               curvature={24}
-              pathWidth={2.5}
-              gradientStartColor="#4338ca"
-              gradientStopColor="#a3e635"
-              duration={2.6}
+              pathWidth={2.4}
+              gradientStartColor="#6366f1"
+              gradientStopColor="#38bdf8"
+              duration={1.4}
+              repeatDelay={1.8}
+              delay={0}
             />
             <AnimatedBeam
               containerRef={beamContainerRef}
@@ -320,22 +319,24 @@ function Home() {
               toRef={hubRef}
               curvature={-24}
               reverse
-              pathWidth={2.5}
-              gradientStartColor="#a3e635"
-              gradientStopColor="#4338ca"
-              duration={2.6}
-              delay={0.35}
+              pathWidth={2.4}
+              gradientStartColor="#38bdf8"
+              gradientStopColor="#a3e635"
+              duration={1.4}
+              repeatDelay={1.8}
+              delay={0}
             />
             <AnimatedBeam
               containerRef={beamContainerRef}
               fromRef={hubRef}
               toRef={adminRef}
               curvature={24}
-              pathWidth={2.5}
-              gradientStartColor="#4338ca"
-              gradientStopColor="#a3e635"
-              duration={2.6}
-              delay={0.7}
+              pathWidth={2.4}
+              gradientStartColor="#6366f1"
+              gradientStopColor="#38bdf8"
+              duration={1.4}
+              repeatDelay={1.8}
+              delay={0}
             />
             <AnimatedBeam
               containerRef={beamContainerRef}
@@ -343,11 +344,12 @@ function Home() {
               toRef={stockRef}
               curvature={-24}
               reverse
-              pathWidth={2.5}
-              gradientStartColor="#a3e635"
-              gradientStopColor="#4338ca"
-              duration={2.6}
-              delay={1.05}
+              pathWidth={2.4}
+              gradientStartColor="#38bdf8"
+              gradientStopColor="#a3e635"
+              duration={1.4}
+              repeatDelay={1.8}
+              delay={1.6}
             />
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 import {
   Clock,
   CheckCircle2,
@@ -18,6 +19,10 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeletonGrid } from "@/components/ui/skeleton";
+import { EmptyBorrowsIllustration } from "@/components/svg/ProductIllustrations";
 
 const statusOptions = [
   "pending",
@@ -93,7 +98,6 @@ export default function AdminBorrowApproval() {
   const [expiredRequests, setExpiredRequests] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState("pending");
   const [searchQuery, setSearchQuery] = useState("");
-  const [toast, setToast] = useState(null); // { type: 'success' | 'error', text: string }
   const [fetchError, setFetchError] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadingActions, setLoadingActions] = useState({});
@@ -107,21 +111,16 @@ export default function AdminBorrowApproval() {
     }
   });
 
-  const toastTimerRef = useRef(null);
-
   useEffect(() => {
     fetchRequests();
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
   }, [selectedStatus]);
 
   const showToast = (text, type = "success") => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ text, type });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3500);
+    if (type === "error") {
+      toast.error(text);
+    } else {
+      toast.success(text);
+    }
   };
 
   const fetchRequests = async (manual = false) => {
@@ -248,7 +247,10 @@ export default function AdminBorrowApproval() {
     <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-50 px-4 pt-8 pb-28 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-8">
+        <BlurFade
+          delay={0.04}
+          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-8"
+        >
           <div>
             <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
               Borrow Approvals
@@ -265,16 +267,16 @@ export default function AdminBorrowApproval() {
             className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-sky-500" : ""}`}
+              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-indigo-600 dark:text-[#a3e635]" : ""}`}
               strokeWidth={2}
               aria-hidden="true"
             />
             <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
-        </header>
+        </BlurFade>
 
         {/* Controls: Status Tabs + Search */}
-        <div className="space-y-4 mb-6 sm:mb-8">
+        <BlurFade delay={0.08} className="space-y-4 mb-6 sm:mb-8">
           <div
             className="flex flex-wrap gap-2"
             role="tablist"
@@ -342,7 +344,7 @@ export default function AdminBorrowApproval() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by member, item, purpose, or ID..."
               aria-label="Search borrow requests"
-              className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+              className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
             />
             {searchQuery && (
               <button
@@ -355,7 +357,7 @@ export default function AdminBorrowApproval() {
               </button>
             )}
           </div>
-        </div>
+        </BlurFade>
 
         {/* Fetch Error Banner */}
         {fetchError && (
@@ -380,31 +382,32 @@ export default function AdminBorrowApproval() {
         {/* Request List */}
         <div className="grid grid-cols-1 gap-4 sm:gap-5">
           {isInitialLoading && filteredRequests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-slate-500 dark:text-slate-400">
-              <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin mb-3" />
-              <span className="text-xs sm:text-sm">Loading requests...</span>
-            </div>
+            <CardSkeletonGrid count={3} className="sm:grid-cols-1 lg:grid-cols-1" />
           ) : filteredRequests.length === 0 ? (
-            <div className="backdrop-blur-md bg-white/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-2xl p-8 text-center">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                {searchQuery
+            <EmptyState
+              illustration={<EmptyBorrowsIllustration className="w-40 h-32" />}
+              title="No requests in this view"
+              description={
+                searchQuery
                   ? `No ${statusLabels[selectedStatus].toLowerCase()} requests match "${searchQuery}".`
                   : selectedStatus === "return"
                     ? "No return requests at the moment."
                     : selectedStatus === "returned"
                       ? "No completed returns yet."
-                      : `No ${statusLabels[selectedStatus].toLowerCase()} requests found.`}
-              </p>
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="mt-3 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  Clear search
-                </button>
-              )}
-            </div>
+                      : `No ${statusLabels[selectedStatus].toLowerCase()} requests found.`
+              }
+              action={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="px-4 py-2 rounded-full text-xs font-semibold bg-slate-950 dark:bg-[#a3e635] text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+                  >
+                    Clear search
+                  </button>
+                ) : null
+              }
+            />
           ) : (
             <AnimatePresence mode="popLayout">
             {filteredRequests.map((req) => {
@@ -415,7 +418,6 @@ export default function AdminBorrowApproval() {
               return (
                 <motion.article
                   key={req._id}
-                  layout
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97 }}
@@ -602,7 +604,7 @@ export default function AdminBorrowApproval() {
                       selectedStatus === "approved") &&
                       req.returnStatus === "pending" && (
                         <ActionButton
-                          icon={<FaCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+                          icon={<Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />}
                           label="Approve return"
                           color="bg-emerald-600 hover:bg-emerald-500"
                           loading={loadingActions[`${req._id}-approveReturn`]}
@@ -646,7 +648,7 @@ export default function AdminBorrowApproval() {
                         </div>
                       ) : (
                         <ActionButton
-                          icon={<FaTrashAlt className="w-3 h-3" aria-hidden="true" />}
+                          icon={<Trash2 className="w-3 h-3" strokeWidth={2} aria-hidden="true" />}
                           label="Delete request"
                           color="bg-rose-600 hover:bg-rose-500"
                           loading={loadingActions[`${req._id}-delete`]}
@@ -661,36 +663,6 @@ export default function AdminBorrowApproval() {
           )}
         </div>
       </div>
-
-      {/* Toast (positioned top-right below header so it never overlaps the bottom floating dock) */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.2 }}
-            className="fixed top-20 right-4 sm:right-6 z-50 max-w-[90vw] sm:max-w-md"
-          >
-            <div
-              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium text-white border ${
-                toast.type === "error"
-                  ? "bg-rose-600 border-rose-500"
-                  : "bg-sky-600 border-sky-500"
-              }`}
-            >
-              {toast.type === "error" ? (
-                <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              )}
-              <span>{toast.text}</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

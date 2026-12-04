@@ -10,7 +10,7 @@ import { FloatingDock } from "./components/Floating-docs/Floating-docs.jsx";
 import ShapeGrid from "./components/ShapeGrid/ShapeGrid.jsx";
 import { RouteTransition } from "./components/Motion/RouteTransition.jsx";
 import { Toaster } from "./components/ui/sonner.jsx";
-
+import AiWorkflowIllustration from "./components/AiWorkflowTest/AiWorkflowIllustration.jsx";
 import {
   Users,
   Package,
@@ -19,21 +19,31 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
-import { getCachedUser, fetchCurrentUser } from "./utils/auth.js";
+import { getCachedUser, fetchCurrentUser, wakeBackend } from "./utils/auth.js";
 
-const LandingPage = lazy(() => import("./components/LandingPage/LandingPage.jsx"));
-const Login = lazy(() => import("./components/Login/Login.jsx"));
-const Register = lazy(() => import("./components/Register/Register.jsx"));
-const CompleteProfile = lazy(() => import("./components/Profile/Profile.jsx"));
-const MemberProfile = lazy(() => import("./components/MemberProfile/MemberProfile.jsx"));
-const Teams = lazy(() => import("./components/Teams/Teams.jsx"));
-const AdminRequestPage = lazy(() => import("./components/AdminRequestPage/AdminRequestPage.jsx"));
-const AdminProductPage = lazy(() => import("./components/AdminProductList/AdminProductPage.jsx"));
-const VerifyEmail = lazy(() => import("./components/verifyemail/VerifyEmail.jsx"));
-const EmailVerified = lazy(() => import("./components/EmailVerified/EmailVerified.jsx"));
-const AdminBorrowApproval = lazy(() => import("./components/BorrowApproval/BorrowApprovalPage.jsx"));
-const BorrowList = lazy(() => import("./components/UserBorrowList/UserBorrowList.jsx"));
-const Inventory = lazy(() => import("./components/Inventory/Inventory.jsx"));
+import Teams from "./components/Teams/Teams.jsx";
+import AdminProductPage from "./components/AdminProductList/AdminProductPage.jsx";
+import AdminBorrowApproval from "./components/BorrowApproval/BorrowApprovalPage.jsx";
+import BorrowList from "./components/UserBorrowList/UserBorrowList.jsx";
+import Inventory from "./components/Inventory/Inventory.jsx";
+
+const loadLandingPage = () => import("./components/LandingPage/LandingPage.jsx");
+const loadLogin = () => import("./components/Login/Login.jsx");
+const loadRegister = () => import("./components/Register/Register.jsx");
+const loadProfile = () => import("./components/Profile/Profile.jsx");
+const loadMemberProfile = () => import("./components/MemberProfile/MemberProfile.jsx");
+const loadAdminRequestPage = () => import("./components/AdminRequestPage/AdminRequestPage.jsx");
+const loadVerifyEmail = () => import("./components/verifyemail/VerifyEmail.jsx");
+const loadEmailVerified = () => import("./components/EmailVerified/EmailVerified.jsx");
+
+const LandingPage = lazy(loadLandingPage);
+const Login = lazy(loadLogin);
+const Register = lazy(loadRegister);
+const CompleteProfile = lazy(loadProfile);
+const MemberProfile = lazy(loadMemberProfile);
+const AdminRequestPage = lazy(loadAdminRequestPage);
+const VerifyEmail = lazy(loadVerifyEmail);
+const EmailVerified = lazy(loadEmailVerified);
 
 const LENIS_OPTIONS = {
   autoRaf: false,
@@ -94,9 +104,21 @@ function AppShell({ user }) {
   const hideChrome = excludedPaths.includes(location.pathname);
 
   const dockItems = [
-    { title: "Teams", href: "/teams", icon: <Users className="w-full h-full" strokeWidth={1.85} /> },
-    { title: "My Borrows", href: "/borrow", icon: <ShoppingCart className="w-full h-full" strokeWidth={1.85} /> },
-    { title: "Inventory", href: "/inventory", icon: <Package className="w-full h-full" strokeWidth={1.85} /> },
+    {
+      title: "Teams",
+      href: "/teams",
+      icon: <Users className="w-full h-full" strokeWidth={1.85} />,
+    },
+    {
+      title: "My Borrows",
+      href: "/borrow",
+      icon: <ShoppingCart className="w-full h-full" strokeWidth={1.85} />,
+    },
+    {
+      title: "Inventory",
+      href: "/inventory",
+      icon: <Package className="w-full h-full" strokeWidth={1.85} />,
+    },
   ];
 
   if (user?.role === "admin") {
@@ -133,6 +155,14 @@ function AppShell({ user }) {
           <Suspense fallback={<RouteFallback />}>
             <RouteTransition routeKey={location.pathname}>
               <Routes location={location}>
+                <Route
+                  path="/ai-test"
+                  element={
+                    <div className="min-h-screen flex items-center justify-center p-6">
+                      <AiWorkflowIllustration />
+                    </div>
+                  }
+                />
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
@@ -166,9 +196,15 @@ function App() {
   const [user, setUser] = useState(getCachedUser);
 
   useEffect(() => {
+    const t0 = performance.now();
+    wakeBackend();
+
     const loadUser = async () => {
       const currentUser = await fetchCurrentUser();
       setUser(currentUser);
+      console.info(
+        `[perf] App profile restoration completed in ${(performance.now() - t0).toFixed(1)}ms`
+      );
     };
     loadUser();
   }, []);

@@ -39,6 +39,7 @@ const Toaster = ({
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          error: "!bg-rose-600 !text-white !border-rose-500 dark:!bg-rose-600 dark:!text-white dark:!border-rose-500",
         },
       }}
       {...props}

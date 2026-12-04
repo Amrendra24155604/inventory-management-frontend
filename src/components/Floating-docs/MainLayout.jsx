@@ -1,25 +1,19 @@
-import { FloatingDock } from "../components/FloatingDock";
-import {
-  IconUsersGroup,
-  IconBoxSeam,
-  IconArrowBackUp,
-  IconShoppingCart,
-  IconListDetails,
-} from "@tabler/icons-react";
-import { MdApproval } from "react-icons/md";
 import { useMemo } from "react";
+import { CheckCheck, ClipboardList, Package, ShoppingCart, Users } from "lucide-react";
 
-const dockItems = useMemo(() => {
-  const items = [
-    { title: "Teams", href: "/teams", icon: <IconUsersGroup /> },
-    { title: "My Borrows", href: "/borrow", icon: <IconShoppingCart /> },
-    { title: "Inventory", href: "/inventory", icon: <IconBoxSeam /> },
-  ];
-  if (user?.role === "admin") {
-    items.push(
-      { title: "Product Listing", href: "/admin/products", icon: <IconListDetails /> },
-      { title: "Borrow Approvals", href: "/borrow-approval", icon: <MdApproval /> }
-    );
-  }
-  return items;
-}, [user]);
+export function useDockItems(user) {
+  return useMemo(() => {
+    const items = [
+      { title: "Teams", href: "/teams", icon: <Users className="w-5 h-5" strokeWidth={1.9} /> },
+      { title: "My Borrows", href: "/borrow", icon: <ShoppingCart className="w-5 h-5" strokeWidth={1.9} /> },
+      { title: "Inventory", href: "/inventory", icon: <Package className="w-5 h-5" strokeWidth={1.9} /> },
+    ];
+    if (user?.role === "admin") {
+      items.push(
+        { title: "Product Listing", href: "/admin/products", icon: <ClipboardList className="w-5 h-5" strokeWidth={1.9} /> },
+        { title: "Borrow Approvals", href: "/borrow-approval", icon: <CheckCheck className="w-5 h-5" strokeWidth={1.9} /> }
+      );
+    }
+    return items;
+  }, [user]);
+}

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Mail, ExternalLink } from "lucide-react";
 import { DotPattern } from "@/components/ui/dot-pattern";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
 
 function Footer() {
@@ -19,10 +20,9 @@ function Footer() {
           {/* Brand */}
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-3">
-              <img
-                src="/image.png"
+              <BrandLogo
                 alt="IoT Labs"
-                className="h-9 w-9 flex-shrink-0 rounded-full ring-1 ring-slate-200/80 dark:ring-slate-700/80 bg-white dark:bg-slate-900"
+                className="h-9 w-9 ring-1 ring-slate-200/80 dark:ring-slate-700/80"
               />
               <div>
                 <p className="text-base font-bold text-slate-900 dark:text-slate-50 font-display">

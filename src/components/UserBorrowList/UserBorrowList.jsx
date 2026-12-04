@@ -9,8 +9,13 @@ import {
   X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeletonGrid } from "@/components/ui/skeleton";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { EmptyBorrowsIllustration } from "@/components/svg/ProductIllustrations";
 
 const statusOptions = ["approved", "pending", "returned", "declined", "onHold"];
 
@@ -39,6 +44,14 @@ export default function BorrowList() {
       return [];
     }
   });
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem("cachedMyBorrows");
+      return !cached || JSON.parse(cached).length === 0;
+    } catch {
+      return true;
+    }
+  });
   const [returningId, setReturningId] = useState(null);
   const [returnItems, setReturnItems] = useState([]);
   const [submittingReturn, setSubmittingReturn] = useState(false);
@@ -55,7 +68,8 @@ export default function BorrowList() {
           localStorage.setItem("cachedMyBorrows", JSON.stringify(list));
         } catch {}
       })
-      .catch((err) => console.error("Failed to fetch borrow requests:", err));
+      .catch((err) => console.error("Failed to fetch borrow requests:", err))
+      .finally(() => setIsLoading(false));
   }, [API_PORT]);
 
   const openReturnForm = (request) => {
@@ -163,21 +177,22 @@ export default function BorrowList() {
   return (
     <div className="min-h-screen bg-transparent px-4 pt-8 pb-28 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-8">
-        <div>
+        <BlurFade delay={0.04}>
           <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
             My Borrows
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
             Track your hardware requests, approval statuses, and submit component returns.
           </p>
-        </div>
+        </BlurFade>
 
         {/* Sliding Status Tabs */}
-        <div
-          className="flex flex-wrap gap-2"
-          role="tablist"
-          aria-label="Filter your borrow requests by status"
-        >
+        <BlurFade delay={0.08}>
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Filter your borrow requests by status"
+          >
           {statusOptions.map((status) => {
             const isActive = selectedStatus === status;
             const count = grouped[status]?.length || 0;
@@ -189,7 +204,7 @@ export default function BorrowList() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setSelectedStatus(status)}
-                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635] ${
                   isActive
                     ? "text-white border-transparent"
                     : "bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -216,16 +231,18 @@ export default function BorrowList() {
               </button>
             );
           })}
-        </div>
+          </div>
+        </BlurFade>
 
         {/* Requests */}
-        {sortedRequests.length > 0 ? (
+        {isLoading && sortedRequests.length === 0 ? (
+          <CardSkeletonGrid count={3} className="sm:grid-cols-1 lg:grid-cols-1" />
+        ) : sortedRequests.length > 0 ? (
           <div className="space-y-5">
             <AnimatePresence mode="popLayout">
               {sortedRequests.map((req) => (
                 <motion.article
                   key={req._id}
-                  layout
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
@@ -336,7 +353,7 @@ export default function BorrowList() {
                       <div className="pt-2 flex justify-end">
                         {req.returnStatus === "pending" ? (
                           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-semibold">
-                            <FaClock className="w-3 h-3" aria-hidden="true" />
+                            <Clock className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                             Return pending coordinator approval
                           </span>
                         ) : (
@@ -518,9 +535,19 @@ export default function BorrowList() {
             </AnimatePresence>
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/45 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            No {statusLabels[selectedStatus].toLowerCase()} requests found.
-          </div>
+          <EmptyState
+            illustration={<EmptyBorrowsIllustration className="w-40 h-32" />}
+            title={`No ${statusLabels[selectedStatus].toLowerCase()} requests`}
+            description="When you request or return components from the lab, they will appear here."
+            action={
+              <Link
+                to="/inventory"
+                className="inline-flex items-center px-4 py-2 rounded-full text-xs font-semibold bg-slate-950 dark:bg-[#a3e635] text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+              >
+                Browse inventory
+              </Link>
+            }
+          />
         )}
       </div>
     </div>

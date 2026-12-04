@@ -91,9 +91,9 @@ function MemberProfile() {
       <div className="w-full max-w-xl mx-auto space-y-6">
         <Link
           to="/teams"
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-[#a3e635] transition-colors"
         >
-          <FaArrowLeft className="w-3 h-3" aria-hidden="true" />
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
           <span>Back to teams</span>
         </Link>
 
@@ -125,7 +125,7 @@ function MemberProfile() {
               type="button"
               onClick={() => setIsModalOpen(true)}
               aria-label="Enlarge member avatar"
-              className="block w-24 h-24 sm:w-28 sm:h-28 rounded-full mx-auto mb-4 border-2 border-sky-500 overflow-hidden cursor-zoom-in transition-transform hover:scale-105 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="block w-24 h-24 sm:w-28 sm:h-28 rounded-full mx-auto mb-4 border-2 border-indigo-500/60 dark:border-[#a3e635]/60 overflow-hidden cursor-zoom-in transition-transform hover:scale-105 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635]"
             >
               <img
                 src={avatarUrl}
@@ -154,7 +154,7 @@ function MemberProfile() {
                 <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Domain
                 </p>
-                <p className="text-sm font-bold text-sky-700 dark:text-sky-400 mt-0.5">
+                <p className="text-sm font-bold text-indigo-700 dark:text-[#a3e635] mt-0.5">
                   {user.domain}
                 </p>
               </div>

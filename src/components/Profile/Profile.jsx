@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { Pencil, AlertCircle, Save } from "lucide-react";
-import { authenticatedFetch } from "../../utils/auth.js";
+import {
+  authenticatedFetch,
+  fetchCurrentUser,
+  getCachedUser,
+  setCachedUser,
+} from "../../utils/auth.js";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { BlurFade } from "@/components/ui/blur-fade";
 
@@ -26,25 +31,24 @@ function CompleteProfile() {
   const [name, setFullName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [domain, setDomain] = useState("");
-  const [profileData, setProfileData] = useState(null);
+  const [profileData, setProfileData] = useState(getCachedUser);
   const [errorMessages, setErrorMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(true);
+  const [isEditing, setIsEditing] = useState(() => {
+    const cached = getCachedUser();
+    return !cached?.rollNumber || !cached?.domain || !cached?.name;
+  });
   const [photo, setPhoto] = useState(null);
   const [preview, setPreview] = useState(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await authenticatedFetch(
-          `${API_PORT}/api/v1/auth/current-user`,
-          { method: "POST" }
-        );
-        const data = await response.json();
-        if (response.ok && data.data) {
-          setProfileData(data.data);
+        const freshUser = await fetchCurrentUser();
+        if (freshUser) {
+          setProfileData(freshUser);
           setIsEditing(
-            !data.data.rollNumber || !data.data.domain || !data.data.name
+            !freshUser.rollNumber || !freshUser.domain || !freshUser.name
           );
         }
       } catch (err) {
@@ -53,7 +57,7 @@ function CompleteProfile() {
     };
 
     fetchProfile();
-  }, [API_PORT]);
+  }, []);
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -89,6 +93,7 @@ function CompleteProfile() {
       const data = await response.json();
       if (response.ok && data.data) {
         setProfileData(data.data);
+        setCachedUser(data.data);
         setIsEditing(false);
         setPreview(null);
         toast.success("Profile updated.");
@@ -162,7 +167,7 @@ function CompleteProfile() {
                     placeholder="Your full name"
                     value={name}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
                   />
                 </div>
 
@@ -179,7 +184,7 @@ function CompleteProfile() {
                     placeholder="e.g., 2205xxxxx"
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
                   />
                 </div>
 
@@ -194,7 +199,7 @@ function CompleteProfile() {
                     id="profile-domain"
                     value={domain}
                     onChange={(e) => setDomain(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
                   >
                     <option value="">Select your domain</option>
                     {domainOptions.map((option) => (
@@ -222,14 +227,14 @@ function CompleteProfile() {
                       setPhoto(file);
                       setPreview(URL.createObjectURL(file));
                     }}
-                    className="w-full text-xs sm:text-sm file:mr-3 file:rounded-full file:border-0 file:bg-sky-600 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-500 cursor-pointer text-slate-600 dark:text-slate-300"
+                    className="w-full text-xs sm:text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-950 dark:file:bg-[#a3e635] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:file:text-slate-950 hover:file:opacity-90 cursor-pointer text-slate-600 dark:text-slate-300"
                   />
                   {(preview || avatarUrl) && (
                     <div className="pt-2 flex justify-center">
                       <img
                         src={preview || avatarUrl}
                         alt="Profile preview"
-                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-sky-500 shadow-sm"
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-indigo-500/60 dark:border-[#a3e635]/60 shadow-sm"
                       />
                     </div>
                   )}

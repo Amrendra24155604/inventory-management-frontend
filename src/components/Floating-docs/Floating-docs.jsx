@@ -3,6 +3,7 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
+  useReducedMotion,
   useSpring,
   useTransform,
 } from "motion/react";
@@ -72,9 +73,9 @@ export const FloatingDock = ({ items = [], className = "" }) => {
             mouseX.set(Infinity);
           }
         }}
-        className="relative overflow-visible flex items-end gap-2.5 sm:gap-4 px-3 sm:px-5 py-2.5 sm:py-3 max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white/85 dark:bg-[#0a0e17]/90 backdrop-blur-2xl text-slate-900 dark:text-slate-100 shadow-2xl shadow-slate-950/15"
+        className="relative overflow-visible flex items-end gap-2.5 sm:gap-4 px-4 sm:px-6 py-2.5 sm:py-3 max-w-[calc(100vw-1rem)] rounded-full border border-slate-200/90 dark:border-slate-800/90 bg-white/85 dark:bg-[#0a0e17]/90 backdrop-blur-2xl text-slate-900 dark:text-slate-100 shadow-2xl shadow-slate-950/15"
       >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
           <BorderBeam
             size={110}
             duration={9}
@@ -103,6 +104,7 @@ const DockIcon = ({
   title,
   icon,
   href,
+  prefetch,
   isMobile,
   triggerMobileReset,
   isActive,
@@ -140,6 +142,7 @@ const DockIcon = ({
   });
 
   const [hovered, setHovered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     return () => {
@@ -148,6 +151,7 @@ const DockIcon = ({
   }, []);
 
   const handleMouseEnter = () => {
+    prefetch?.();
     setHovered(true);
     if (isMobile && isMobile()) {
       if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
@@ -172,12 +176,16 @@ const DockIcon = ({
     <Link
       to={href}
       onClick={handleClick}
+      onFocus={() => prefetch?.()}
+      onTouchStart={() => prefetch?.()}
       aria-label={title}
-      className="relative z-10 flex flex-col items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-full"
+      className="relative z-10 flex flex-col items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635] rounded-full"
     >
       <motion.div
         ref={ref}
         style={{ width: animatedSize, height: animatedSize }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+        transition={{ type: "spring", stiffness: 450, damping: 24 }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={cn(
@@ -202,6 +210,16 @@ const DockIcon = ({
         </AnimatePresence>
         <motion.div
           style={{ width: animatedIconSize, height: animatedIconSize }}
+          animate={
+            prefersReducedMotion
+              ? undefined
+              : {
+                  y: hovered ? -2 : 0,
+                  rotate: hovered ? -8 : 0,
+                  scale: hovered ? 1.08 : isActive ? 1.04 : 1,
+                }
+          }
+          transition={{ type: "spring", stiffness: 380, damping: 22 }}
           className="flex items-center justify-center"
         >
           {icon}

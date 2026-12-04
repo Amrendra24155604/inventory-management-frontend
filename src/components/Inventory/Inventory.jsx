@@ -13,6 +13,10 @@ import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeletonGrid } from "@/components/ui/skeleton";
+import { EmptyInventoryIllustration } from "@/components/svg/ProductIllustrations";
+import { NumberTicker } from "@/components/ui/number-ticker";
 
 export default function Inventory() {
   const API_PORT = import.meta.env.VITE_API_PORT;
@@ -23,6 +27,14 @@ export default function Inventory() {
       return cached ? JSON.parse(cached) : [];
     } catch {
       return [];
+    }
+  });
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem("cachedProducts");
+      return !cached || JSON.parse(cached).length === 0;
+    } catch {
+      return true;
     }
   });
   const [selectedProducts, setSelectedProducts] = useState({});
@@ -52,7 +64,8 @@ export default function Inventory() {
           localStorage.setItem("cachedProducts", JSON.stringify(list));
         } catch {}
       })
-      .catch((err) => console.error("Failed to fetch products:", err));
+      .catch((err) => console.error("Failed to fetch products:", err))
+      .finally(() => setIsLoading(false));
 
     fetchBorrowedRequests();
   }, [API_PORT]);
@@ -195,9 +208,14 @@ export default function Inventory() {
           className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
         >
           <div>
-            <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
-              Component Inventory
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="type-page-title font-bold text-slate-900 dark:text-white font-display">
+                Component Inventory
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800">
+                <NumberTicker value={filteredProducts.length} /> items
+              </span>
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               Select components and quantities to build your lab borrow request.
             </p>
@@ -216,7 +234,7 @@ export default function Inventory() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search components..."
                 aria-label="Search inventory"
-                className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+                className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -236,7 +254,7 @@ export default function Inventory() {
               aria-pressed={inStockOnly}
               className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors ${
                 inStockOnly
-                  ? "bg-sky-600 text-white border-sky-600"
+                  ? "bg-slate-950 text-white border-slate-950 dark:bg-[#a3e635] dark:text-slate-950 dark:border-[#a3e635]"
                   : "bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
@@ -246,12 +264,36 @@ export default function Inventory() {
         </BlurFade>
 
         {/* Product Grid */}
-        {filteredProducts.length === 0 ? (
-          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/75 dark:bg-slate-900/50 p-10 text-center text-sm text-slate-600 dark:text-slate-400">
-            {searchQuery || inStockOnly
-              ? "No components match your current filter."
-              : "No components available in inventory yet."}
-          </div>
+        {isLoading && filteredProducts.length === 0 ? (
+          <CardSkeletonGrid count={6} />
+        ) : filteredProducts.length === 0 ? (
+          <EmptyState
+            illustration={<EmptyInventoryIllustration className="w-44 h-36" />}
+            title={
+              searchQuery || inStockOnly
+                ? "No matching components"
+                : "Inventory is empty"
+            }
+            description={
+              searchQuery || inStockOnly
+                ? "No components match your current search or stock filter."
+                : "No hardware components have been listed in the lab inventory yet."
+            }
+            action={
+              searchQuery || inStockOnly ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setInStockOnly(false);
+                  }}
+                  className="px-4 py-2 rounded-full text-xs font-semibold bg-slate-950 dark:bg-[#a3e635] text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+                >
+                  Reset filters
+                </button>
+              ) : null
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {filteredProducts.map((product) => {
@@ -566,7 +608,7 @@ export default function Inventory() {
                 aria-label="Close image preview"
                 className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-900 text-white border border-slate-700 flex items-center justify-center"
               >
-                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
               <motion.img
                 initial={{ scale: 0.92, opacity: 0 }}

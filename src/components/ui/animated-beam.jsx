@@ -1,93 +1,121 @@
 import { useEffect, useId, useState } from "react";
-import { motion } from "motion/react"
-
-import { cn } from "@/lib/utils"
+import { useReducedMotion } from "motion/react";
+import { cn } from "@/lib/utils";
 
 export const AnimatedBeam = ({
   className,
   containerRef,
   fromRef,
   toRef,
+
   curvature = 0,
-  reverse = false, // Include the reverse prop
-  duration = 5,
+  reverse = false,
+
+  duration = 3,
   delay = 0,
-  pathColor = "gray",
+
+  pathColor = "#94a3b8",
   pathWidth = 2,
-  pathOpacity = 0.2,
-  gradientStartColor = "#ffaa40",
-  gradientStopColor = "#9c40ff",
+  pathOpacity = 0.25,
+
+  gradientStartColor = "#a3e635",
+  gradientStopColor = "#6366f1",
+
   repeat = Infinity,
   repeatDelay = 0,
+
   startXOffset = 0,
   startYOffset = 0,
   endXOffset = 0,
   endYOffset = 0,
 }) => {
-  const id = useId()
-  const [pathD, setPathD] = useState("")
-  const [svgDimensions, setSvgDimensions] = useState({ width: 0, height: 0 })
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const prefersReducedMotion = useReducedMotion();
 
-  // Calculate the gradient coordinates based on the reverse prop
-  const gradientCoordinates = reverse
-    ? {
-        x1: ["90%", "-10%"],
-        x2: ["100%", "0%"],
-        y1: ["0%", "0%"],
-        y2: ["0%", "0%"],
-      }
-    : {
-        x1: ["10%", "110%"],
-        x2: ["0%", "100%"],
-        y1: ["0%", "0%"],
-        y2: ["0%", "0%"],
-      }
+  const [pathD, setPathD] = useState("");
+  const [dimensions, setDimensions] = useState({
+    width: 0,
+    height: 0,
+  });
 
   useEffect(() => {
-    const updatePath = () => {
-      if (containerRef.current && fromRef.current && toRef.current) {
-        const containerRect = containerRef.current.getBoundingClientRect()
-        const rectA = fromRef.current.getBoundingClientRect()
-        const rectB = toRef.current.getBoundingClientRect()
+    const container = containerRef?.current;
+    const from = fromRef?.current;
+    const to = toRef?.current;
 
-        const svgWidth = containerRect.width
-        const svgHeight = containerRect.height
-        setSvgDimensions({ width: svgWidth, height: svgHeight })
+    if (!container || !from || !to) return;
+
+    let frame;
+
+    const updatePath = () => {
+      cancelAnimationFrame(frame);
+
+      frame = requestAnimationFrame(() => {
+        const containerRect = container.getBoundingClientRect();
+        const fromRect = from.getBoundingClientRect();
+        const toRect = to.getBoundingClientRect();
+
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        if (!width || !height) return;
 
         const startX =
-          rectA.left - containerRect.left + rectA.width / 2 + startXOffset
+          fromRect.left -
+          containerRect.left +
+          fromRect.width / 2 +
+          startXOffset;
+
         const startY =
-          rectA.top - containerRect.top + rectA.height / 2 + startYOffset
+          fromRect.top -
+          containerRect.top +
+          fromRect.height / 2 +
+          startYOffset;
+
         const endX =
-          rectB.left - containerRect.left + rectB.width / 2 + endXOffset
+          toRect.left -
+          containerRect.left +
+          toRect.width / 2 +
+          endXOffset;
+
         const endY =
-          rectB.top - containerRect.top + rectB.height / 2 + endYOffset
+          toRect.top -
+          containerRect.top +
+          toRect.height / 2 +
+          endYOffset;
 
-        const controlY = startY - curvature
-        const d = `M ${startX},${startY} Q ${
-          (startX + endX) / 2
-        },${controlY} ${endX},${endY}`
-        setPathD(d)
-      }
-    }
+        const controlX = (startX + endX) / 2;
+        const controlY = (startY + endY) / 2 - curvature;
 
-    // Initialize ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      updatePath()
-    })
+        const d = `
+          M ${startX} ${startY}
+          Q ${controlX} ${controlY}
+          ${endX} ${endY}
+        `;
 
-    // Observe the container element
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current)
-    }
+        setDimensions({ width, height });
+        setPathD(d);
+      });
+    };
 
-    // Call the updatePath initially to set the initial path
-    updatePath()
+    const observer = new ResizeObserver(updatePath);
 
-    // Clean up the observer on component unmount
+    observer.observe(container);
+    observer.observe(from);
+    observer.observe(to);
+
+    window.addEventListener("resize", updatePath);
+    window.addEventListener("scroll", updatePath, true);
+
+    updatePath();
+
     return () => {
-      resizeObserver.disconnect()
-    }
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+
+      window.removeEventListener("resize", updatePath);
+      window.removeEventListener("scroll", updatePath, true);
+    };
   }, [
     containerRef,
     fromRef,
@@ -97,20 +125,82 @@ export const AnimatedBeam = ({
     startYOffset,
     endXOffset,
     endYOffset,
-  ])
+  ]);
+
+  if (!pathD || !dimensions.width || !dimensions.height) {
+    return null;
+  }
+
+  const fromOffset = reverse ? -1 : 0.22;
+  const toOffset = reverse ? 0.22 : -1;
+  const cycleDuration = Math.max(0.2, duration + repeatDelay);
+  const ratioStr = Math.min(0.99, Math.max(0.05, duration / cycleDuration)).toFixed(3);
 
   return (
     <svg
-      fill="none"
-      width={svgDimensions.width}
-      height={svgDimensions.height}
+      width={dimensions.width}
+      height={dimensions.height}
+      viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
       xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute top-0 left-0 transform-gpu stroke-2",
+        "pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible",
         className
       )}
-      viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`}
     >
+      <defs>
+        {/* Gradient for the moving light */}
+        <linearGradient
+          id={`beam-gradient-${id}`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="0%"
+        >
+          <stop
+            offset="0%"
+            stopColor={gradientStartColor}
+            stopOpacity="0"
+          />
+
+          <stop
+            offset="40%"
+            stopColor={gradientStartColor}
+            stopOpacity="1"
+          />
+
+          <stop
+            offset="60%"
+            stopColor={gradientStopColor}
+            stopOpacity="1"
+          />
+
+          <stop
+            offset="100%"
+            stopColor={gradientStopColor}
+            stopOpacity="0"
+          />
+        </linearGradient>
+
+        {/* Glow effect */}
+        <filter
+          id={`beam-glow-${id}`}
+          x="-100%"
+          y="-100%"
+          width="300%"
+          height="300%"
+        >
+          <feGaussianBlur stdDeviation="3" result="blur" />
+
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Permanent subtle connection line */}
       <path
         d={pathD}
         stroke={pathColor}
@@ -118,48 +208,53 @@ export const AnimatedBeam = ({
         strokeOpacity={pathOpacity}
         strokeLinecap="round"
       />
+
+      {/* Soft glow behind the moving beam */}
+      {!prefersReducedMotion && (
+        <path
+          d={pathD}
+          pathLength="1"
+          stroke={`url(#beam-gradient-${id})`}
+          strokeWidth={pathWidth * 2.8}
+          strokeDasharray="0.22 1.4"
+          strokeDashoffset={fromOffset}
+          strokeLinecap="round"
+          opacity={0.4}
+          filter={`url(#beam-glow-${id})`}
+        >
+          <animate
+            attributeName="stroke-dashoffset"
+            values={`${fromOffset};${toOffset};${toOffset}`}
+            keyTimes={`0;${ratioStr};1`}
+            dur={`${cycleDuration}s`}
+            begin={`${delay}s`}
+            repeatCount={repeat === Infinity ? "indefinite" : repeat}
+          />
+        </path>
+      )}
+
+      {/* Actual moving light beam */}
       <path
         d={pathD}
-        strokeWidth={pathWidth}
-        stroke={`url(#${id})`}
-        strokeOpacity="1"
+        pathLength="1"
+        stroke={`url(#beam-gradient-${id})`}
+        strokeWidth={pathWidth * 1.6}
+        strokeDasharray={prefersReducedMotion ? "1" : "0.22 1.4"}
+        strokeDashoffset={prefersReducedMotion ? 0 : fromOffset}
         strokeLinecap="round"
-      />
-      <defs>
-        <motion.linearGradient
-          className="transform-gpu"
-          id={id}
-          gradientUnits={"userSpaceOnUse"}
-          initial={{
-            x1: "0%",
-            x2: "0%",
-            y1: "0%",
-            y2: "0%",
-          }}
-          animate={{
-            x1: gradientCoordinates.x1,
-            x2: gradientCoordinates.x2,
-            y1: gradientCoordinates.y1,
-            y2: gradientCoordinates.y2,
-          }}
-          transition={{
-            delay,
-            duration,
-            ease: [0.16, 1, 0.3, 1], // https://easings.net/#easeOutExpo
-            repeat,
-            repeatDelay,
-          }}
-        >
-          <stop stopColor={gradientStartColor} stopOpacity="0"></stop>
-          <stop stopColor={gradientStartColor}></stop>
-          <stop offset="32.5%" stopColor={gradientStopColor}></stop>
-          <stop
-            offset="100%"
-            stopColor={gradientStopColor}
-            stopOpacity="0"
-          ></stop>
-        </motion.linearGradient>
-      </defs>
+        filter={`url(#beam-glow-${id})`}
+      >
+        {!prefersReducedMotion && (
+          <animate
+            attributeName="stroke-dashoffset"
+            values={`${fromOffset};${toOffset};${toOffset}`}
+            keyTimes={`0;${ratioStr};1`}
+            dur={`${cycleDuration}s`}
+            begin={`${delay}s`}
+            repeatCount={repeat === Infinity ? "indefinite" : repeat}
+          />
+        )}
+      </path>
     </svg>
-  )
-}
+  );
+};

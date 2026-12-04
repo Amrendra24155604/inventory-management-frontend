@@ -5,6 +5,9 @@ import { CheckCircle2, XCircle, RefreshCw, AlertCircle } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeletonGrid } from "@/components/ui/skeleton";
+import { EmptyTeamsIllustration } from "@/components/svg/ProductIllustrations";
 
 export default function ViewAdminRequests() {
   const API_PORT = import.meta.env.VITE_API_PORT;
@@ -81,7 +84,7 @@ export default function ViewAdminRequests() {
             className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${loading ? "animate-spin text-sky-500" : ""}`}
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin text-indigo-600 dark:text-[#a3e635]" : ""}`}
               strokeWidth={2}
               aria-hidden="true"
             />
@@ -109,14 +112,13 @@ export default function ViewAdminRequests() {
         )}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-500 dark:text-slate-400">
-            <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin mb-3" />
-            <span className="text-xs sm:text-sm">Loading requests...</span>
-          </div>
+          <CardSkeletonGrid count={4} className="md:grid-cols-2 lg:grid-cols-2" />
         ) : requests.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/75 dark:bg-slate-900/50 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            No pending admin access requests.
-          </div>
+          <EmptyState
+            illustration={<EmptyTeamsIllustration className="w-40 h-32" />}
+            title="All caught up"
+            description="There are no pending admin access requests right now."
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             <AnimatePresence mode="popLayout">

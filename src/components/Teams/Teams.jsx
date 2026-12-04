@@ -5,6 +5,10 @@ import { Search, X, Users } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeletonGrid } from "@/components/ui/skeleton";
+import { EmptyTeamsIllustration } from "@/components/svg/ProductIllustrations";
+import { NumberTicker } from "@/components/ui/number-ticker";
 
 const domainOptions = [
   "Web Development",
@@ -30,6 +34,14 @@ function Teams() {
       return {};
     }
   });
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem("cachedTeams");
+      return !cached || Object.keys(JSON.parse(cached)).length === 0;
+    } catch {
+      return true;
+    }
+  });
   const [selectedTeam, setSelectedTeam] = useState(domainOptions[0]);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -44,11 +56,8 @@ function Teams() {
           } catch {}
         }
       })
-      .catch(() => {});
-
-    authenticatedFetch(`${API_PORT}/api/v1/auth/current-user`, {
-      method: "POST",
-    }).catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoading(false));
   }, [API_PORT]);
 
   const members = useMemo(() => {
@@ -95,7 +104,7 @@ function Teams() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name or roll no..."
               aria-label="Search team members"
-              className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-colors"
+              className="w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-[#a3e635] focus:border-indigo-500 transition-colors"
             />
             {searchQuery && (
               <button
@@ -127,7 +136,7 @@ function Teams() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setSelectedTeam(domain)}
-                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                className={`relative px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635] ${
                   isActive
                     ? "text-white border-transparent"
                     : "bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -163,26 +172,40 @@ function Teams() {
             </h2>
             <span className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               <Users className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
-              {members.length} {members.length === 1 ? "member" : "members"}
+              <NumberTicker value={members.length} /> {members.length === 1 ? "member" : "members"}
             </span>
           </div>
 
-          {members.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
-              {searchQuery
-                ? `No members in ${selectedTeam} match "${searchQuery}".`
-                : "No members have completed their profile in this team yet."}
-            </div>
+          {isLoading && members.length === 0 ? (
+            <CardSkeletonGrid count={4} className="sm:grid-cols-2 lg:grid-cols-4" />
+          ) : members.length === 0 ? (
+            <EmptyState
+              illustration={<EmptyTeamsIllustration className="w-40 h-32" />}
+              title={searchQuery ? "No matching members" : "No members yet"}
+              description={
+                searchQuery
+                  ? `No members in ${selectedTeam} match "${searchQuery}".`
+                  : "No members have completed their profile in this team yet."
+              }
+              action={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="px-4 py-2 rounded-full text-xs font-semibold bg-slate-950 dark:bg-[#a3e635] text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+                  >
+                    Clear search
+                  </button>
+                ) : null
+              }
+              className="border-0 bg-transparent dark:bg-transparent shadow-none py-8"
+            />
           ) : (
-            <motion.div
-              layout
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               <AnimatePresence mode="popLayout">
                 {members.map((member) => (
                   <motion.div
                     key={member.rollNumber}
-                    layout
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
@@ -190,7 +213,7 @@ function Teams() {
                   >
                     <Link
                       to={`/profile/${member.rollNumber}`}
-                      className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635]"
                     >
                       <MagicCard
                         className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-950/60 p-5 shadow-xs hover:border-indigo-500/40 transition-colors"
@@ -208,13 +231,13 @@ function Teams() {
                                 member.photoUrl ||
                                 `https://ui-avatars.com/api/?name=${
                                   member.username?.charAt(0) || "U"
-                                }&background=0ea5e9&color=fff`
+                                }&background=312e81&color=fff`
                               }
                               alt={member.name || "Member avatar"}
-                              className="w-full h-full rounded-full object-cover border-2 border-sky-500/60"
+                              className="w-full h-full rounded-full object-cover border-2 border-indigo-500/50 dark:border-[#a3e635]/50"
                             />
                             {member.role === "admin" && (
-                              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-sky-600 text-white rounded-full shadow-xs">
+                              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-indigo-600 dark:bg-[#a3e635] text-white dark:text-slate-950 rounded-full shadow-xs">
                                 Admin
                               </span>
                             )}
@@ -237,7 +260,7 @@ function Teams() {
                   </motion.div>
                 ))}
               </AnimatePresence>
-            </motion.div>
+            </div>
           )}
         </section>
       </div>

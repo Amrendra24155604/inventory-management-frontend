@@ -48,6 +48,28 @@ function LandingPage() {
           }
         );
       }
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.utils.toArray(".landing-chapter").forEach((section) => {
+          gsap.fromTo(
+            section,
+            { y: 22, opacity: 0.7 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.65,
+              ease: "expo.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: section,
+                start: "top 88%",
+                once: true,
+              },
+            }
+          );
+        });
+      });
     },
     { scope: mainRef }
   );
@@ -67,17 +89,17 @@ function LandingPage() {
       {/* Hero */}
       <section
         id="home"
-        className="min-h-[88svh] flex items-center py-14 sm:py-20 px-4 sm:px-6 lg:px-8"
+        className="min-h-[88svh] flex items-center pt-16 pb-20 sm:py-24 px-4 sm:px-6 lg:px-8"
       >
         <div className="w-full max-w-6xl mx-auto">
           <Home />
         </div>
       </section>
 
-      {/* Pinned / Sticky-Split Lab Lifecycle Chapter (30% Deep Cobalt / Near-Black dark band) */}
+      {/* Pinned / Sticky-Split Lab Lifecycle Chapter (30% Deep Cobalt / Near-Black dark band on desktop) */}
       <section
         id="workflow"
-        className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-y border-indigo-950/10 dark:border-slate-800/80 bg-indigo-950/[0.03] dark:bg-[#090d16]/90"
+        className="landing-chapter py-20 sm:py-24 px-4 sm:px-6 lg:px-8 lg:border-y lg:border-indigo-950/10 lg:dark:border-slate-800/80 lg:bg-indigo-950/[0.03] lg:dark:bg-[#090d16]/90"
       >
         <div className="w-full max-w-6xl mx-auto">
           <WorkflowShowcase />
@@ -85,31 +107,31 @@ function LandingPage() {
       </section>
 
       {/* Domains & Hardware Marquee */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <section className="landing-chapter py-16 sm:py-20 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-6xl mx-auto">
           <DomainMarquee />
         </div>
       </section>
 
       {/* About & Lab Manifesto */}
-      <section id="about" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+      <section id="about" className="landing-chapter py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-6xl mx-auto">
           <About />
         </div>
       </section>
 
-      {/* Contact (30% Deep Cobalt / Near-Black dark band) */}
+      {/* Contact (30% Deep Cobalt / Near-Black dark band on desktop) */}
       <section
         id="contact"
-        className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-y border-indigo-950/10 dark:border-slate-800/80 bg-indigo-950/[0.03] dark:bg-[#090d16]/90"
+        className="landing-chapter py-20 sm:py-24 px-4 sm:px-6 lg:px-8 lg:border-y lg:border-indigo-950/10 lg:dark:border-slate-800/80 lg:bg-indigo-950/[0.03] lg:dark:bg-[#090d16]/90"
       >
         <div className="w-full max-w-6xl mx-auto">
           <Contact />
         </div>
       </section>
 
-      {/* Workspace Quick Entry (pb-28 clears the bottom FloatingDock) */}
-      <section id="more" className="py-16 sm:py-24 pb-28 px-4 sm:px-6 lg:px-8">
+      {/* Workspace Quick Entry (pb-32 clears the bottom FloatingDock) */}
+      <section id="more" className="landing-chapter py-20 sm:py-24 pb-32 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-6xl mx-auto">
           <More />
         </div>

@@ -132,9 +132,8 @@ function WorkflowShowcase() {
               return (
                 <div
                   key={step.id}
-                  className={`workflow-step-trigger transition-opacity duration-300 ${
-                    isActive ? "opacity-100" : "opacity-40"
-                  }`}
+                  className={`workflow-step-trigger transition-opacity duration-300 ${isActive ? "opacity-100" : "opacity-40"
+                    }`}
                 >
                   <div className="flex items-center gap-3 mb-2">
                     <span className="text-xs font-mono font-bold text-indigo-700 dark:text-[#a3e635] tabular-nums">
@@ -212,11 +211,10 @@ function WorkflowShowcase() {
                     type="button"
                     onClick={() => setActiveIndex(i)}
                     aria-label={`View stage ${s.id}`}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === activeIndex
-                        ? "w-6 bg-[#84cc16] dark:bg-[#a3e635]"
-                        : "w-2 bg-slate-300 dark:bg-slate-700"
-                    }`}
+                    className={`h-1.5 rounded-full transition-all ${i === activeIndex
+                      ? "w-6 bg-[#84cc16] dark:bg-[#a3e635]"
+                      : "w-2 bg-slate-300 dark:bg-slate-700"
+                      }`}
                   />
                 ))}
               </div>
