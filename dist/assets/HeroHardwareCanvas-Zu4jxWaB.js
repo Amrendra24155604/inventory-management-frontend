@@ -1,4 +1,4 @@
-import{u as A,r as o,b as B,j as e}from"./index-ilypG1au.js";import{C as E,d as S,f as H,V as L,g as I,c as N,e as g}from"./react-three-fiber.esm-CfvRofKU.js";const V=`
+import{u as A,r as o,b as B,j as e}from"./index-DJe9H8m5.js";import{C as E,d as S,f as H,V as L,g as I,c as N,e as g}from"./react-three-fiber.esm-CVy15Jf3.js";const V=`
   uniform float uTime;
   uniform float uHover;
   varying vec3 vNormalWorld;

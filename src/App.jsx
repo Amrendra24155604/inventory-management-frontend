@@ -152,7 +152,7 @@ function AppShell({ user }) {
   const shellContent = (
     <div
       className={`${
-        hideChrome ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-screen"
+        hideChrome ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-screen overflow-x-clip"
       } bg-white text-slate-900 dark:bg-[#05070c] dark:text-slate-100 transition-colors duration-300 flex flex-col relative z-0`}
     >
       <ScrollToTop />
