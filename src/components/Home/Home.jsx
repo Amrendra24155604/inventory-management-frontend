@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Boxes,
   BadgeCheck,
-  ShieldCheck,
   GraduationCap,
   UserCheck,
 } from "lucide-react";
@@ -18,23 +17,28 @@ import { DotPattern } from "@/components/ui/dot-pattern";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { SplitHeading } from "@/components/ui/split-heading";
 import { TiltCard } from "@/components/ui/tilt-card";
+import {
+  LiveStockIcon,
+  RollAccountabilityIcon,
+  CoordinatorSignOffIcon,
+} from "@/components/svg/LandingCardIcons";
 import { cn } from "@/lib/utils";
 
 const HeroHardwareCanvas = lazy(() => import("./HeroHardwareCanvas.jsx"));
 
 const heroCapabilities = [
   {
-    icon: Boxes,
+    icon: LiveStockIcon,
     title: "Live lab stock",
     desc: "See what IoT Labs has on the shelf before you start prototyping.",
   },
   {
-    icon: BadgeCheck,
+    icon: RollAccountabilityIcon,
     title: "Roll-number accountability",
     desc: "Every checkout is tied to a verified KIIT student profile and team.",
   },
   {
-    icon: ShieldCheck,
+    icon: CoordinatorSignOffIcon,
     title: "Coordinator sign-off",
     desc: "Structured borrow approvals and return checks keep zero parts lost.",
   },
@@ -425,9 +429,9 @@ function Home() {
             return (
               <BlurFade key={item.title} delay={0.1 + idx * 0.08} inView>
                 <TiltCard className="h-full">
-                  <div className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-[#0a0e17]/95 p-5 shadow-xs hover:border-indigo-500/40 transition-colors flex items-start gap-4">
-                    <div className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-950/10 dark:bg-indigo-500/15 border border-indigo-900/15 dark:border-indigo-400/20 text-indigo-900 dark:text-[#a3e635]">
-                      <CapIcon className="w-4 h-4" aria-hidden="true" />
+                  <div className="group h-full rounded-2xl border border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-[#0a0e17]/95 p-5 shadow-xs hover:border-indigo-500/40 transition-colors flex items-start gap-4">
+                    <div className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/10 via-white to-lime-400/15 dark:from-indigo-500/20 dark:via-[#0b101b] dark:to-[#a3e635]/15 border border-indigo-900/15 dark:border-slate-700/80 shadow-xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#a3e635]/60">
+                      <CapIcon className="w-6 h-6" />
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">

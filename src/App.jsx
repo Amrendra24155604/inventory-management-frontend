@@ -60,23 +60,41 @@ function ScrollTriggerBridge() {
   return null;
 }
 
+if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+  window.history.scrollRestoration = "manual";
+}
+
+const isPageReload =
+  typeof performance !== "undefined" &&
+  performance.getEntriesByType?.("navigation")?.[0]?.type === "reload";
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   const lenis = useLenis();
+  const handledReloadRef = useRef(false);
 
   useEffect(() => {
-    if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "manual";
-    }
-  }, []);
-
-  useEffect(() => {
-    if (hash) return;
-    if (lenis) {
-      lenis.scrollTo(0, { immediate: true, force: true });
-    } else {
+    if (!handledReloadRef.current && isPageReload) {
+      handledReloadRef.current = true;
+      if (window.location.hash) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+      }
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      lenis?.scrollTo(0, { immediate: true, force: true });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        lenis?.scrollTo(0, { immediate: true, force: true });
+      });
+      return;
     }
+
+    if (hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    lenis?.scrollTo(0, { immediate: true, force: true });
   }, [pathname, hash, lenis]);
 
   return null;

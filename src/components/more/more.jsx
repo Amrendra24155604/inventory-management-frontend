@@ -1,10 +1,15 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ClipboardCheck, Package, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { SplitHeading } from "@/components/ui/split-heading";
 import { TiltCard } from "@/components/ui/tilt-card";
+import {
+  InventoryShelfIcon,
+  LabTeamsNetworkIcon,
+  BorrowsReturnIcon,
+} from "@/components/svg/LandingCardIcons";
 
 const workspaceLinks = [
   {
@@ -12,7 +17,7 @@ const workspaceLinks = [
     desc: "Browse available sensors, microcontrollers, and lab tools, and submit a borrow request.",
     to: "/inventory",
     cta: "Open inventory",
-    icon: Package,
+    icon: InventoryShelfIcon,
     featured: true,
   },
   {
@@ -20,7 +25,7 @@ const workspaceLinks = [
     desc: "Explore IoT Labs domain teams and view verified KIIT roll-number member profiles.",
     to: "/teams",
     cta: "Explore teams",
-    icon: Users,
+    icon: LabTeamsNetworkIcon,
     featured: false,
   },
   {
@@ -28,7 +33,7 @@ const workspaceLinks = [
     desc: "Check approval status on your active requests and submit components back to the lab.",
     to: "/borrow",
     cta: "View borrows",
-    icon: ClipboardCheck,
+    icon: BorrowsReturnIcon,
     featured: false,
   },
 ];
@@ -74,8 +79,8 @@ function More() {
                   )}
                   <div className="flex flex-col justify-between h-full">
                     <div>
-                      <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-slate-900 dark:text-[#a3e635] dark:border-slate-800 transition-transform duration-300 group-hover:scale-105">
-                        <Icon className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
+                      <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/10 via-white to-lime-400/15 dark:from-indigo-500/20 dark:via-[#0b101b] dark:to-[#a3e635]/15 border border-indigo-900/15 dark:border-slate-700/80 shadow-xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#a3e635]/60">
+                        <Icon className="w-6 h-6" />
                       </div>
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">
                         {item.title}
