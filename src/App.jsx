@@ -93,8 +93,14 @@ function RouteFallback() {
 function AppShell({ user }) {
   const location = useLocation();
   const lenisRef = useRef(null);
+  const [enableLenis] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const isTouch = window.matchMedia?.("(pointer: coarse)").matches;
+    return !isTouch && window.innerWidth >= 768;
+  });
 
   useEffect(() => {
+    if (!enableLenis) return;
     const tick = (time) => {
       lenisRef.current?.lenis?.raf(time * 1000);
     };
@@ -105,7 +111,7 @@ function AppShell({ user }) {
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
     };
-  }, []);
+  }, [enableLenis]);
 
   const excludedPaths = ["/login", "/register"];
   const hideChrome = excludedPaths.includes(location.pathname);
@@ -143,58 +149,66 @@ function AppShell({ user }) {
     );
   }
 
+  const shellContent = (
+    <div className="min-h-screen bg-white text-slate-900 dark:bg-[#05070c] dark:text-slate-100 transition-colors duration-300 flex flex-col relative z-0">
+      <ScrollToTop />
+      <ShapeGrid
+        speed={0.5}
+        squareSize={40}
+        direction="diagonal"
+        hoverTrailAmount={0}
+        shape="square"
+        hoverFillColor="rgba(163, 230, 53, 0.14)"
+      />
+      {!hideChrome && <Header user={user} />}
+
+      <main className={`flex-1 ${hideChrome ? "pt-2 sm:pt-10 pb-6" : "pt-16 pb-8"}`}>
+        <Suspense fallback={<RouteFallback />}>
+          <RouteTransition routeKey={location.pathname}>
+            <Routes location={location}>
+              <Route
+                path="/ai-test"
+                element={
+                  <div className="min-h-screen flex items-center justify-center p-6">
+                    <AiWorkflowIllustration />
+                  </div>
+                }
+              />
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/profile" element={<CompleteProfile />} />
+              <Route path="/teams" element={<Teams />} />
+              <Route path="/profile/:rollNumber" element={<MemberProfile />} />
+              <Route path="/admin/requests" element={<AdminRequestPage />} />
+              <Route path="/admin/products" element={<AdminProductPage />} />
+              <Route path="/borrow" element={<BorrowList />} />
+              <Route path="/inventory" element={<Inventory />} />
+              <Route path="/borrow-approval" element={<AdminBorrowApproval />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route
+                path="/email-verified/:verificationToken"
+                element={<EmailVerified />}
+              />
+            </Routes>
+          </RouteTransition>
+        </Suspense>
+      </main>
+
+      {!hideChrome && <FloatingDock items={dockItems} />}
+      {!hideChrome && <Footer />}
+      <Toaster position="top-right" richColors />
+    </div>
+  );
+
+  if (!enableLenis) {
+    return shellContent;
+  }
+
   return (
     <ReactLenis root options={LENIS_OPTIONS} ref={lenisRef}>
       <ScrollTriggerBridge />
-      <div className="min-h-screen bg-white text-slate-900 dark:bg-[#05070c] dark:text-slate-100 transition-colors duration-300 flex flex-col relative z-0">
-        <ScrollToTop />
-        <ShapeGrid
-          speed={0.5}
-          squareSize={40}
-          direction="diagonal"
-          hoverTrailAmount={0}
-          shape="square"
-          hoverFillColor="rgba(163, 230, 53, 0.14)"
-        />
-        {!hideChrome && <Header user={user} />}
-
-        <main className={`flex-1 ${hideChrome ? "pt-2 sm:pt-10 pb-6" : "pt-16 pb-8"}`}>
-          <Suspense fallback={<RouteFallback />}>
-            <RouteTransition routeKey={location.pathname}>
-              <Routes location={location}>
-                <Route
-                  path="/ai-test"
-                  element={
-                    <div className="min-h-screen flex items-center justify-center p-6">
-                      <AiWorkflowIllustration />
-                    </div>
-                  }
-                />
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/profile" element={<CompleteProfile />} />
-                <Route path="/teams" element={<Teams />} />
-                <Route path="/profile/:rollNumber" element={<MemberProfile />} />
-                <Route path="/admin/requests" element={<AdminRequestPage />} />
-                <Route path="/admin/products" element={<AdminProductPage />} />
-                <Route path="/borrow" element={<BorrowList />} />
-                <Route path="/inventory" element={<Inventory />} />
-                <Route path="/borrow-approval" element={<AdminBorrowApproval />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route
-                  path="/email-verified/:verificationToken"
-                  element={<EmailVerified />}
-                />
-              </Routes>
-            </RouteTransition>
-          </Suspense>
-        </main>
-
-        {!hideChrome && <FloatingDock items={dockItems} />}
-        {!hideChrome && <Footer />}
-        <Toaster position="top-right" richColors />
-      </div>
+      {shellContent}
     </ReactLenis>
   );
 }

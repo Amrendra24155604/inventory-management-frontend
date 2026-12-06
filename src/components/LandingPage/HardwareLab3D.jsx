@@ -315,6 +315,23 @@ function RelayModel({ reducedMotion }) {
   );
 }
 
+function SmoothModelStage({ reducedMotion, children }) {
+  const stageGroupRef = useRef(null);
+  const scaleRef = useRef(reducedMotion ? 1 : 0.84);
+  const rotRef = useRef(reducedMotion ? 0 : -0.35);
+
+  useFrame((_, delta) => {
+    if (reducedMotion || !stageGroupRef.current) return;
+    const dt = Math.min(delta, 0.05);
+    scaleRef.current = THREE.MathUtils.damp(scaleRef.current, 1, 5.5, dt);
+    rotRef.current = THREE.MathUtils.damp(rotRef.current, 0, 5.0, dt);
+    stageGroupRef.current.scale.setScalar(scaleRef.current);
+    stageGroupRef.current.rotation.y = rotRef.current;
+  });
+
+  return <group ref={stageGroupRef}>{children}</group>;
+}
+
 class LabWebGLErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -342,6 +359,7 @@ export default function HardwareLab3D() {
   const shouldMountCanvas = useInView(stageRef, { once: true, margin: "240px" });
   const isStageVisible = useInView(stageRef, { margin: "120px" });
   const [canvasReady, setCanvasReady] = useState(false);
+  const [glReady, setGlReady] = useState(false);
   const [isMobile] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 768
   );
@@ -442,7 +460,11 @@ export default function HardwareLab3D() {
 
           <LabWebGLErrorBoundary>
             {canvasReady && (
-              <div className="w-full h-full animate-in fade-in duration-500">
+              <div
+                className={`w-full h-full transition-opacity duration-700 ease-out ${
+                  glReady ? "opacity-100" : "opacity-0"
+                }`}
+              >
                 <Canvas
                   frameloop={isStageVisible ? "always" : "never"}
                   dpr={isMobile ? 1 : [1, 1.5]}
@@ -452,6 +474,7 @@ export default function HardwareLab3D() {
                     antialias: !isMobile,
                     powerPreference: "high-performance",
                   }}
+                  onCreated={() => requestAnimationFrame(() => setGlReady(true))}
                   style={{ background: "transparent" }}
                 >
                   <ambientLight intensity={0.65} />
@@ -459,15 +482,17 @@ export default function HardwareLab3D() {
                   <pointLight position={[-4, -2, 3]} intensity={1.2} color="#6366f1" />
                   <directionalLight position={[0, 5, 2]} intensity={0.8} color="#ffffff" />
 
-                  {selectedId === "soc" && (
-                    <SocModel reducedMotion={!!prefersReducedMotion} />
-                  )}
-                  {selectedId === "sensor" && (
-                    <SensorModel reducedMotion={!!prefersReducedMotion} />
-                  )}
-                  {selectedId === "relay" && (
-                    <RelayModel reducedMotion={!!prefersReducedMotion} />
-                  )}
+                  <SmoothModelStage key={selectedId} reducedMotion={!!prefersReducedMotion}>
+                    {selectedId === "soc" && (
+                      <SocModel reducedMotion={!!prefersReducedMotion} />
+                    )}
+                    {selectedId === "sensor" && (
+                      <SensorModel reducedMotion={!!prefersReducedMotion} />
+                    )}
+                    {selectedId === "relay" && (
+                      <RelayModel reducedMotion={!!prefersReducedMotion} />
+                    )}
+                  </SmoothModelStage>
 
                   <OrbitControls
                     enableZoom={false}

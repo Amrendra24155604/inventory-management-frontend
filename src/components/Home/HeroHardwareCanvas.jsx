@@ -55,6 +55,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 function HardwareCoreScene({ hovered, reducedMotion, isMobile }) {
   const groupRef = useRef(null);
+  const scaleFactorRef = useRef(reducedMotion ? 1 : 0.84);
   const ringARef = useRef(null);
   const ringBRef = useRef(null);
   const sensorGroupARef = useRef(null);
@@ -189,6 +190,15 @@ function HardwareCoreScene({ hovered, reducedMotion, isMobile }) {
     );
 
     if (groupRef.current) {
+      const baseScale = isMobile ? 0.88 : 1.02;
+      scaleFactorRef.current = THREE.MathUtils.damp(
+        scaleFactorRef.current,
+        1,
+        4.5,
+        dt
+      );
+      groupRef.current.scale.setScalar(baseScale * scaleFactorRef.current);
+
       const targetX = state.pointer.y * 0.28;
       const targetY = state.pointer.x * 0.36;
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
@@ -513,15 +523,10 @@ export default function HeroHardwareCanvas({ hovered = false, className = "" }) 
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef(null);
   const inView = useInView(containerRef, { margin: "120px" });
-  const [ready, setReady] = useState(false);
+  const [glReady, setGlReady] = useState(false);
   const [isMobile] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 768
   );
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setReady(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   if (prefersReducedMotion) {
     return null;
@@ -532,29 +537,28 @@ export default function HeroHardwareCanvas({ hovered = false, className = "" }) 
       <div
         ref={containerRef}
         aria-hidden="true"
-        className={`pointer-events-none select-none transition-opacity duration-500 ${
-          ready ? "opacity-100" : "opacity-0"
+        className={`pointer-events-none select-none transition-opacity duration-700 ease-out ${
+          glReady ? "opacity-100" : "opacity-0"
         } ${className}`}
       >
-        {ready && (
-          <Canvas
-            frameloop={inView ? "always" : "never"}
-            dpr={isMobile ? 1 : [1, 1.5]}
-            camera={{ position: [0, 0, 5.75], fov: 42 }}
-            gl={{
-              alpha: true,
-              antialias: !isMobile,
-              powerPreference: "high-performance",
-            }}
-            style={{ background: "transparent" }}
-          >
-            <HardwareCoreScene
-              hovered={hovered}
-              reducedMotion={!!prefersReducedMotion}
-              isMobile={isMobile}
-            />
-          </Canvas>
-        )}
+        <Canvas
+          frameloop={inView ? "always" : "never"}
+          dpr={isMobile ? 1 : [1, 1.5]}
+          camera={{ position: [0, 0, 5.75], fov: 42 }}
+          gl={{
+            alpha: true,
+            antialias: !isMobile,
+            powerPreference: "high-performance",
+          }}
+          onCreated={() => requestAnimationFrame(() => setGlReady(true))}
+          style={{ background: "transparent" }}
+        >
+          <HardwareCoreScene
+            hovered={hovered}
+            reducedMotion={!!prefersReducedMotion}
+            isMobile={isMobile}
+          />
+        </Canvas>
       </div>
     </WebGLErrorBoundary>
   );

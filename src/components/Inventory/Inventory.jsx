@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CardSkeletonGrid } from "@/components/ui/skeleton";
 import { EmptyInventoryIllustration } from "@/components/svg/ProductIllustrations";
 import { NumberTicker } from "@/components/ui/number-ticker";
+import { QuantityControl } from "@/components/ui/quantity-control";
 
 export default function Inventory() {
   const API_PORT = import.meta.env.VITE_API_PORT;
@@ -107,9 +108,16 @@ export default function Inventory() {
     });
   };
 
-  const handleQuantityChange = (productId, quantity, maxAvailable) => {
-    const clamped = Math.max(1, Math.min(quantity || 1, maxAvailable || 999));
-    setSelectedProducts((prev) => ({ ...prev, [productId]: clamped }));
+  const handleQuantityChange = (productId, quantityOrUpdater, maxAvailable) => {
+    setSelectedProducts((prev) => {
+      const current = prev[productId] || 1;
+      const next =
+        typeof quantityOrUpdater === "function"
+          ? quantityOrUpdater(current)
+          : quantityOrUpdater;
+      const clamped = Math.max(1, Math.min(next || 1, maxAvailable || 999));
+      return { ...prev, [productId]: clamped };
+    });
   };
 
   const selectedItemsList = useMemo(() => {
@@ -372,43 +380,31 @@ export default function Inventory() {
                     </button>
                   </div>
 
-                  <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-slate-800 flex items-start justify-between gap-3">
                     {isSelected ? (
-                      <div
-                        className="flex items-center gap-2 flex-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <label
-                          htmlFor={`qty-${product._id}`}
-                          className="text-xs font-mono text-slate-600 dark:text-slate-300"
-                        >
-                          Qty
-                        </label>
-                        <input
+                      <div className="flex-1 min-w-0">
+                        <QuantityControl
                           id={`qty-${product._id}`}
-                          ref={(el) => (quantityRefs.current[product._id] = el)}
-                          type="number"
-                          min="1"
-                          max={product.quantityAvailable}
+                          inputRef={(el) => (quantityRefs.current[product._id] = el)}
                           value={selectedProducts[product._id]}
-                          onChange={(e) =>
+                          max={product.quantityAvailable}
+                          onChange={(next) =>
                             handleQuantityChange(
                               product._id,
-                              Number(e.target.value),
+                              next,
                               product.quantityAvailable
                             )
                           }
-                          className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500"
                         />
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                      <span className="text-xs text-slate-500 dark:text-slate-400 py-1">
                         {outOfStock ? "Unavailable" : "Click card to select"}
                       </span>
                     )}
 
                     <div
-                      className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${
+                      className={`mt-1 w-6 h-6 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
                         isSelected
                           ? "bg-[#a3e635] border-[#84cc16] text-slate-950"
                           : "border-slate-300 dark:border-slate-600"
@@ -508,18 +504,24 @@ export default function Inventory() {
                 </button>
               </div>
 
-              <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
                 {selectedItemsList.map(({ id, qty, product }) => (
                   <div
                     key={id}
-                    className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 text-xs sm:text-sm"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 text-xs sm:text-sm"
                   >
                     <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
                       {product.name}
                     </span>
-                    <span className="font-mono font-bold text-sky-600 dark:text-sky-400 tabular-nums">
-                      × {qty}
-                    </span>
+                    <QuantityControl
+                      compact
+                      className="w-auto flex-shrink-0"
+                      value={qty}
+                      max={product.quantityAvailable}
+                      onChange={(next) =>
+                        handleQuantityChange(id, next, product.quantityAvailable)
+                      }
+                    />
                   </div>
                 ))}
               </div>
