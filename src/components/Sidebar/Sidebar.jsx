@@ -197,7 +197,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
     : null;
 
   const linkBase =
-    "relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635]";
+    "relative flex items-center gap-2.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-sm font-medium transition-colors w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635]";
   const linkInactive =
     "text-slate-600 hover:text-slate-950 hover:bg-slate-100/90 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/70";
 
@@ -213,7 +213,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
         {isOpen && (
           <Motion.div
             key="sidebar-backdrop"
-            className="fixed inset-0 z-40 bg-slate-950/50 touch-none"
+            className="fixed inset-0 z-[60] bg-slate-950/50 touch-none"
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -233,7 +233,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
             ref={drawerRef}
             key="sidebar-drawer"
             aria-label="Workspace navigation drawer"
-            className="fixed top-2 bottom-2 right-2 z-50 w-[calc(100vw-1rem)] max-w-[19.5rem] sm:max-w-[20.5rem] rounded-3xl bg-white dark:bg-[#070b14] border border-indigo-950/15 dark:border-slate-800/90 shadow-xl shadow-slate-950/20 flex flex-col overflow-hidden will-change-transform"
+            className="fixed top-2 bottom-2 right-2 z-[70] w-[calc(100vw-1rem)] max-w-[19.5rem] sm:max-w-[20.5rem] rounded-3xl bg-white dark:bg-[#070b14] border border-indigo-950/15 dark:border-slate-800/90 shadow-xl shadow-slate-950/20 flex flex-col overflow-hidden will-change-transform"
             initial={
               prefersReducedMotion
                 ? { opacity: 0 }
@@ -329,7 +329,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
           initial="closed"
           animate="open"
           exit="closed"
-          className="relative z-10 flex-1 px-4 py-4 space-y-1 overflow-y-auto overscroll-contain"
+          className="relative z-10 flex-1 px-3.5 sm:px-4 py-3 sm:py-4 pb-6 space-y-1 overflow-y-auto overscroll-contain"
         >
           {NAV_SECTION_ITEMS.map((navItem) => {
             const NavIcon = navItem.icon;
@@ -583,7 +583,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
             onClick={(e) => e.target === e.currentTarget && setShowLeaveConfirm(false)}
           >
             <Motion.div
@@ -639,7 +639,7 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
             onClick={(e) => e.target === e.currentTarget && setShowLogoutConfirm(false)}
           >
             <Motion.div
