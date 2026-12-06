@@ -47,7 +47,7 @@ const EmailVerified = lazy(loadEmailVerified);
 
 const LENIS_OPTIONS = {
   autoRaf: false,
-  lerp: 0.1,
+  lerp: 0.14,
   wheelMultiplier: 1,
   touchMultiplier: 1,
   syncTouch: false,
@@ -61,16 +61,23 @@ function ScrollTriggerBridge() {
 }
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const lenis = useLenis();
 
   useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hash) return;
     if (lenis) {
-      lenis.scrollTo(0, { immediate: true });
+      lenis.scrollTo(0, { immediate: true, force: true });
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
-  }, [pathname, lenis]);
+  }, [pathname, hash, lenis]);
 
   return null;
 }
@@ -92,7 +99,7 @@ function AppShell({ user }) {
       lenisRef.current?.lenis?.raf(time * 1000);
     };
     gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    gsap.ticker.lagSmoothing(500, 33);
 
     return () => {
       gsap.ticker.remove(tick);

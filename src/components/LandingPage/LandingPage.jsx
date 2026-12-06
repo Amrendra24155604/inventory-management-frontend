@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { gsap, useGSAP } from "../../lib/gsap";
 import Home from "../Home/Home.jsx";
@@ -7,6 +7,8 @@ import DomainMarquee from "./DomainMarquee.jsx";
 import About from "../About/About.jsx";
 import Contact from "../Contact/Contact.jsx";
 import More from "../more/more.jsx";
+
+const HardwareLab3D = lazy(() => import("./HardwareLab3D.jsx"));
 
 function LandingPage() {
   const lenis = useLenis();
@@ -103,6 +105,15 @@ function LandingPage() {
       >
         <div className="w-full max-w-6xl mx-auto">
           <WorkflowShowcase />
+        </div>
+      </section>
+
+      {/* Interactive 3D Hardware Lab Showcase */}
+      <section id="hardware-3d" className="landing-chapter py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-6xl mx-auto">
+          <Suspense fallback={null}>
+            <HardwareLab3D />
+          </Suspense>
         </div>
       </section>
 

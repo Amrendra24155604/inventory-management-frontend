@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ClipboardCheck, Package, Users } from "lucide-react";
-import { motion as Motion, useReducedMotion } from "motion/react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { SplitHeading } from "@/components/ui/split-heading";
+import { TiltCard } from "@/components/ui/tilt-card";
 
 const workspaceLinks = [
   {
@@ -34,8 +34,6 @@ const workspaceLinks = [
 ];
 
 function More() {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <div className="w-full space-y-10">
       <BlurFade delay={0.05} inView className="max-w-2xl">
@@ -57,11 +55,7 @@ function More() {
           const Icon = item.icon;
           return (
             <BlurFade key={item.title} delay={0.08 + idx * 0.08} inView>
-              <Motion.div
-                whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-                transition={{ type: "spring", stiffness: 360, damping: 24 }}
-                className="h-full"
-              >
+              <TiltCard className="h-full">
                 <MagicCard
                   className="group relative overflow-hidden h-full rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0a0e17]/95 p-6 shadow-sm"
                   gradientSize={200}
@@ -105,7 +99,7 @@ function More() {
                     </div>
                   </div>
                 </MagicCard>
-              </Motion.div>
+              </TiltCard>
             </BlurFade>
           );
         })}

@@ -33,24 +33,40 @@ export function SplitHeading({
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const isDesktop =
+          typeof window !== "undefined" && window.innerWidth >= 768;
+        let hasPlayed = false;
+
         const split = SplitText.create(el, {
           type: "lines,words",
           mask: "lines",
           autoSplit: true,
           onSplit(self) {
+            if (hasPlayed) return;
+            hasPlayed = true;
             const fromVars =
               variant === "kinetic"
-                ? {
-                    yPercent: 115,
-                    rotateX: -28,
-                    opacity: 0,
-                    transformOrigin: "50% 100%",
-                  }
+                ? isDesktop
+                  ? {
+                      yPercent: 105,
+                      rotateX: -18,
+                      transformPerspective: 900,
+                      transformOrigin: "50% 100%",
+                      opacity: 0,
+                      force3D: true,
+                      willChange: "transform, opacity",
+                    }
+                  : {
+                      yPercent: 100,
+                      opacity: 0,
+                      force3D: true,
+                      willChange: "transform, opacity",
+                    }
                 : variant === "wave"
                   ? {
                       yPercent: 95,
                       opacity: 0,
-                      filter: "blur(5px)",
+                      filter: isDesktop ? "blur(5px)" : "none",
                     }
                   : {
                       yPercent: 110,
@@ -58,11 +74,12 @@ export function SplitHeading({
                     };
 
             const toVars = {
-              duration: variant === "kinetic" ? 0.8 : 0.7,
-              stagger: variant === "kinetic" ? 0.055 : 0.045,
+              duration: variant === "kinetic" ? (isDesktop ? 0.9 : 0.65) : 0.7,
+              stagger: variant === "kinetic" ? (isDesktop ? 0.045 : 0.03) : 0.045,
               delay,
-              ease: EASE.out,
-              clearProps: "transform,opacity,filter",
+              ease: variant === "kinetic" ? "power3.out" : EASE.out,
+              force3D: true,
+              clearProps: "transform,opacity,filter,willChange",
             };
 
             if (!immediate) {

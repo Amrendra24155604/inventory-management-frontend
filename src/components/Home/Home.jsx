@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import {
   ArrowRight,
   Boxes,
@@ -17,7 +17,10 @@ import { BlurFade } from "@/components/ui/blur-fade";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { SplitHeading } from "@/components/ui/split-heading";
+import { TiltCard } from "@/components/ui/tilt-card";
 import { cn } from "@/lib/utils";
+
+const HeroHardwareCanvas = lazy(() => import("./HeroHardwareCanvas.jsx"));
 
 const heroCapabilities = [
   {
@@ -66,7 +69,6 @@ const FLOW_STAGES = [
 
 function Home() {
   const navigate = useNavigate();
-  const prefersReducedMotion = useReducedMotion();
   const rootRef = useRef(null);
 
   const beamContainerRef = useRef(null);
@@ -77,6 +79,27 @@ function Home() {
   const stockRef = useRef(null);
 
   const [activeStage, setActiveStage] = useState(0);
+  const [heroHovered, setHeroHovered] = useState(false);
+  const [mount3D, setMount3D] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const enable3D = () => {
+      if (!cancelled) setMount3D(true);
+    };
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(enable3D, { timeout: 750 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = setTimeout(enable3D, 650);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -94,28 +117,41 @@ function Home() {
 
         tl.fromTo(
           ".hero-stagger",
-          { y: 20, opacity: 0 },
+          { y: 14, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: DUR.base,
-            stagger: STAGGER.base,
+            duration: 0.45,
+            stagger: 0.06,
             clearProps: "transform,opacity",
           },
-          0.12
+          0
         );
 
         tl.fromTo(
           ".hero-panel",
-          { y: 24, opacity: 0 },
+          { y: 16, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: DUR.slow,
+            duration: 0.5,
             clearProps: "transform,opacity",
           },
-          0.18
+          0.06
         );
+      });
+
+      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        gsap.to(".hero-3d-layer", {
+          yPercent: -6,
+          ease: "none",
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
       });
     },
     { scope: rootRef }
@@ -125,8 +161,9 @@ function Home() {
   const stageTag = currentStage.tag2 || currentStage.tag;
 
   return (
-    <div ref={rootRef} className="space-y-16 sm:space-y-20 lg:space-y-24">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+    <div ref={rootRef} className="space-y-12 sm:space-y-16 lg:space-y-20">
+      {/* Row 1: Editorial Hero Copy + Unobstructed 3D GLSL Telemetry Core */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         {/* Left: Editorial Hero Copy */}
         <div className="lg:col-span-6 space-y-6">
           <SplitHeading
@@ -165,11 +202,36 @@ function Home() {
           </div>
         </div>
 
-        {/* Right: Interactive Live System Architecture AnimatedBeam */}
-        <div className="hero-panel lg:col-span-6">
+        {/* Right: Dedicated Unobstructed 3D GLSL Hardware Core */}
+        <div
+          className="hero-panel relative lg:col-span-6"
+          onMouseEnter={() => setHeroHovered(true)}
+          onMouseLeave={() => setHeroHovered(false)}
+        >
+          <div className="hero-3d-layer relative h-[280px] sm:h-[340px] lg:h-[390px] w-full flex items-center justify-center">
+            {mount3D && (
+              <Suspense fallback={null}>
+                <HeroHardwareCanvas
+                  hovered={heroHovered}
+                  className="w-full h-full"
+                />
+              </Suspense>
+            )}
+            <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-indigo-950/15 dark:border-slate-700/80 bg-white/80 dark:bg-[#0a0e17]/85 backdrop-blur-md px-3.5 py-1 text-[11px] font-mono text-slate-700 dark:text-slate-300 shadow-xs whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#a3e635]" />
+              <span>3D GLSL Lab Telemetry Core</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Interactive Checkout Flow + Capability Cards Bento */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        {/* Left: Interactive Live System Architecture */}
+        <div className="hero-panel lg:col-span-7 flex">
           <div
             ref={beamContainerRef}
-            className="relative overflow-hidden rounded-3xl border border-indigo-950/15 dark:border-slate-800 bg-white/90 dark:bg-[#0a0e17]/95 backdrop-blur-xl p-4 sm:p-7 shadow-2xl shadow-indigo-950/10"
+            className="relative w-full overflow-hidden rounded-3xl border border-indigo-950/15 dark:border-slate-800 bg-white/95 dark:bg-[#0a0e17]/95 backdrop-blur-sm p-4 sm:p-7 shadow-2xl shadow-indigo-950/10 flex flex-col justify-between"
           >
             <DotPattern
               className={cn(
@@ -231,14 +293,14 @@ function Home() {
 
               {/* Center Hub with Orbital Ring */}
               <div className="flex justify-center">
-                <motion.div
+                <Motion.div
                   ref={hubRef}
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setActiveStage((s) => (s + 1) % FLOW_STAGES.length)}
                   className="relative cursor-pointer flex items-center gap-3 rounded-2xl border-2 border-slate-800 dark:border-slate-700/80 bg-slate-950 dark:bg-[#0a0e17] text-white px-4 sm:px-5 py-3 shadow-xl shadow-slate-950/20"
                 >
-                  <motion.div
+                  <Motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
                     className="pointer-events-none absolute -inset-2 rounded-3xl border border-dashed border-[#a3e635]/50"
@@ -255,7 +317,7 @@ function Home() {
                       {currentStage.endpoint}
                     </p>
                   </div>
-                </motion.div>
+                </Motion.div>
               </div>
 
               {/* Bottom row */}
@@ -284,7 +346,7 @@ function Home() {
             {/* Live Stage Telemetry Footer */}
             <div className="relative z-10 mt-5 pt-3.5 border-t border-slate-200/80 dark:border-slate-800">
               <AnimatePresence mode="wait">
-                <motion.div
+                <Motion.div
                   key={activeStage}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -298,7 +360,7 @@ function Home() {
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
                     {currentStage.text}
                   </span>
-                </motion.div>
+                </Motion.div>
               </AnimatePresence>
             </div>
 
@@ -355,29 +417,32 @@ function Home() {
             />
           </div>
         </div>
-      </div>
 
-      {/* Capability Strip with BlurFade + Motion Hover */}
-      <div className="grid gap-5 md:grid-cols-3 pt-2">
-        {heroCapabilities.map(({ icon: Icon, title, desc }, idx) => (
-          <BlurFade key={title} delay={0.1 + idx * 0.08} inView>
-            <motion.div
-              whileHover={{ y: -3 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-[#0a0e17]/90 backdrop-blur-md p-6 shadow-xs hover:border-indigo-500/40 transition-colors"
-            >
-              <div className="mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-950/10 dark:bg-indigo-500/15 border border-indigo-900/15 dark:border-indigo-400/20 text-indigo-900 dark:text-[#a3e635]">
-                <Icon className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
-                {title}
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {desc}
-              </p>
-            </motion.div>
-          </BlurFade>
-        ))}
+        {/* Right: Capability Cards stacked to match Checkout Flow height */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4">
+          {heroCapabilities.map((item, idx) => {
+            const CapIcon = item.icon;
+            return (
+              <BlurFade key={item.title} delay={0.1 + idx * 0.08} inView>
+                <TiltCard className="h-full">
+                  <div className="h-full rounded-2xl border border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-[#0a0e17]/95 p-5 shadow-xs hover:border-indigo-500/40 transition-colors flex items-start gap-4">
+                    <div className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-950/10 dark:bg-indigo-500/15 border border-indigo-900/15 dark:border-indigo-400/20 text-indigo-900 dark:text-[#a3e635]">
+                      <CapIcon className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                        {item.title}
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                </TiltCard>
+              </BlurFade>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -385,7 +450,7 @@ function Home() {
 
 function FlowNode({ nodeRef, active, onClick, icon, iconTone, title, subtitle }) {
   return (
-    <motion.button
+    <Motion.button
       ref={nodeRef}
       type="button"
       onClick={onClick}
@@ -415,7 +480,7 @@ function FlowNode({ nodeRef, active, onClick, icon, iconTone, title, subtitle })
           {subtitle}
         </p>
       </div>
-    </motion.button>
+    </Motion.button>
   );
 }
 

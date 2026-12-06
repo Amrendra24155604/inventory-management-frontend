@@ -130,6 +130,22 @@ section[id] {
       opacity: 0.4;
     }
   }
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+    }
+  }
 }
 
 @keyframes meteorEffect {
@@ -279,7 +295,6 @@ img {
   height: auto;
 }
 
-
 @keyframes slide-in-ultra {
   from {
     transform: translateX(110%) scale(0.92);
@@ -414,5 +429,12 @@ img {
   .animate-meteor,
   .animate-meteor-effect {
     animation: none !important;
+  }
+}
+
+@layer base {
+  .theme {
+    --animate-marquee: marquee var(--duration) infinite linear;
+    --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   }
 }
