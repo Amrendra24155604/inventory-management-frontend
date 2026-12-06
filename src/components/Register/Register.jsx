@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { AlertCircle, ArrowLeft, UserCheck, MailOpen, Users } from "lucide-react";
@@ -11,7 +11,8 @@ import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/brand-logo";
-import { AuthLabIllustration } from "@/components/svg/ProductIllustrations";
+
+const AuthShowcase3D = lazy(() => import("@/components/ui/auth-showcase-3d"));
 
 function Register() {
   const [name, setName] = useState("");
@@ -104,12 +105,12 @@ function Register() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-2rem)] sm:min-h-screen w-full flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+    <div className="w-full flex items-center justify-center">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
         {/* Left: Onboarding Identity Panel */}
         <BlurFade
           delay={0.05}
-          className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-950 dark:bg-[#090d16] text-white p-8 flex-col justify-between shadow-xl"
+          className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-950 dark:bg-[#090d16] text-white p-6 xl:p-7 flex-col justify-between shadow-xl"
         >
           <DotPattern
             className={cn(
@@ -123,7 +124,7 @@ function Register() {
             colorTo="#a3e635"
           />
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-4">
             <Link
               to="/"
               className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 hover:text-white transition-colors"
@@ -132,25 +133,27 @@ function Register() {
               <span>Back to overview</span>
             </Link>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex items-center gap-3">
               <BrandLogo
                 alt="IoT Labs logo"
-                className="w-10 h-10 ring-1 ring-white/20 bg-white/10"
+                className="w-9 h-9 ring-1 ring-white/20 bg-white/10"
               />
               <div>
-                <p className="text-base font-bold font-display">InventoryPro</p>
+                <p className="text-base font-bold font-display leading-tight">InventoryPro</p>
                 <p className="text-xs text-slate-400">IoT Labs • KIIT</p>
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold tracking-tight font-display leading-snug">
+            <h2 className="text-xl xl:text-2xl font-bold tracking-tight font-display leading-snug">
               Join the IoT Labs hardware workspace.
             </h2>
 
-            <AuthLabIllustration className="w-full max-w-[270px] h-auto pt-1" />
+            <Suspense fallback={<div className="h-[210px]" />}>
+              <AuthShowcase3D variant="register" />
+            </Suspense>
           </div>
 
-          <div className="relative z-10 space-y-3 pt-6">
+          <div className="relative z-10 rounded-2xl border border-white/10 bg-white/[0.04] divide-y divide-white/10 mt-3">
             {[
               {
                 icon: MailOpen,
@@ -164,21 +167,24 @@ function Register() {
                 icon: Users,
                 text: "Collaborate across 11 student engineering & creative teams",
               },
-            ].map(({ icon: Icon, text }) => (
-              <div
-                key={text}
-                className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-slate-200"
-              >
-                <Icon className="w-4 h-4 text-[#a3e635] flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{text}</span>
-              </div>
-            ))}
+            ].map((item) => {
+              const ItemIcon = item.icon;
+              return (
+                <div
+                  key={item.text}
+                  className="flex items-center gap-2.5 px-3 py-2 text-[11px] text-slate-200"
+                >
+                  <ItemIcon className="w-3.5 h-3.5 text-[#a3e635] flex-shrink-0" aria-hidden="true" />
+                  <span className="leading-snug">{item.text}</span>
+                </div>
+              );
+            })}
           </div>
         </BlurFade>
 
         {/* Right: Registration Form */}
         <BlurFade delay={0.1} className="lg:col-span-7 flex items-center">
-          <div className="relative w-full overflow-hidden rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 px-6 py-7 sm:px-9 sm:py-9 backdrop-blur-xl">
+          <div className="relative w-full overflow-hidden rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 px-6 py-5 sm:px-8 sm:py-7 backdrop-blur-md">
             <div className="flex items-center justify-between mb-6 lg:hidden">
               <Link
                 to="/"
@@ -200,7 +206,7 @@ function Register() {
               Request components, track active borrows, and keep lab gear organized.
             </p>
 
-            <form className="mt-6 space-y-4" onSubmit={handleRegister}>
+            <form className="mt-5 space-y-3.5" onSubmit={handleRegister}>
               <div className="space-y-1.5">
                 <label
                   htmlFor="register-name"
@@ -317,7 +323,7 @@ function Register() {
           </div>
         </BlurFade>
       </div>
-    </main>
+    </div>
   );
 }
 

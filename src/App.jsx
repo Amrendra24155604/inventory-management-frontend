@@ -150,7 +150,11 @@ function AppShell({ user }) {
   }
 
   const shellContent = (
-    <div className="min-h-screen bg-white text-slate-900 dark:bg-[#05070c] dark:text-slate-100 transition-colors duration-300 flex flex-col relative z-0">
+    <div
+      className={`${
+        hideChrome ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-screen"
+      } bg-white text-slate-900 dark:bg-[#05070c] dark:text-slate-100 transition-colors duration-300 flex flex-col relative z-0`}
+    >
       <ScrollToTop />
       <ShapeGrid
         speed={0.5}
@@ -162,7 +166,11 @@ function AppShell({ user }) {
       />
       {!hideChrome && <Header user={user} />}
 
-      <main className={`flex-1 ${hideChrome ? "pt-2 sm:pt-10 pb-6" : "pt-16 pb-8"}`}>
+      <main
+        className={`flex-1 ${
+          hideChrome ? "min-h-0 flex items-center justify-center px-4 py-3" : "pt-16 pb-8"
+        }`}
+      >
         <Suspense fallback={<RouteFallback />}>
           <RouteTransition routeKey={location.pathname}>
             <Routes location={location}>
