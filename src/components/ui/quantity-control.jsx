@@ -225,13 +225,19 @@ export function QuantityControl({
                 transition={
                   prefersReducedMotion
                     ? { duration: 0 }
-                    : { type: "spring", stiffness: 360, damping: 30 }
+                    : { duration: 0.1, ease: [0.16, 1, 0.3, 1] }
                 }
               />
             </div>
-            <div
+            <Motion.div
               className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-[#a3e635] border-2 border-slate-950 dark:border-white shadow-sm transition-transform group-hover:scale-125"
-              style={{ left: `${pct}%` }}
+              initial={false}
+              animate={{ left: `${pct}%` }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.1, ease: [0.16, 1, 0.3, 1] }
+              }
             />
             <input
               type="range"
