@@ -212,7 +212,7 @@ function Home() {
           onMouseEnter={() => setHeroHovered(true)}
           onMouseLeave={() => setHeroHovered(false)}
         >
-          <div className="hero-3d-layer relative h-[280px] sm:h-[340px] lg:h-[390px] w-full flex items-center justify-center">
+          <div className="hero-3d-layer relative h-[340px] sm:h-[390px] lg:h-[430px] w-full flex items-center justify-center">
             {mount3D && (
               <Suspense fallback={null}>
                 <HeroHardwareCanvas
@@ -223,7 +223,7 @@ function Home() {
             )}
             <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-indigo-950/15 dark:border-slate-700/80 bg-white/80 dark:bg-[#0a0e17]/85 backdrop-blur-md px-3.5 py-1 text-[11px] font-mono text-slate-700 dark:text-slate-300 shadow-xs whitespace-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-[#a3e635]" />
-              <span>3D GLSL Lab Telemetry Core</span>
+              <span>Drag to orbit · Click any part to inspect</span>
             </div>
           </div>
         </div>

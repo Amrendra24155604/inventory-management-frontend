@@ -1,4 +1,4 @@
-import{u as w,r as t,j as e,K as v,m as b}from"./index-B5MlWqmm.js";import{C as S,d as x,f as R,V as G,g as N,c as g,e as j}from"./react-three-fiber.esm-BhFhNiOt.js";const y=`
+import{u as w,r as t,j as e,Q as v,m as b}from"./index-DgBYhqLq.js";import{C as S,a as x,g as R,V as G,T as N,u as g,M as j}from"./react-three-fiber.esm-zsgY7_zX.js";const y=`
   varying vec2 vUv;
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;

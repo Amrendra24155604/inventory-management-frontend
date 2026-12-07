@@ -1,506 +1,784 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useInView, useReducedMotion } from "motion/react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Html, OrbitControls } from "@react-three/drei";
+import { AnimatePresence, motion as Motion, useInView, useReducedMotion } from "motion/react";
+import { RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
+import { useTheme } from "../../context/ThemeContext.jsx";
+import { CATEGORIES, INVENTORY_CATALOG } from "./inventoryCatalog.js";
+import { HardwareModelMesh } from "./HardwareModels.jsx";
 
-const VERTEX_SHADER = /* glsl */ `
-  uniform float uTime;
-  uniform float uHover;
+const DECK_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
-  varying vec3 vLocalPos;
 
   void main() {
-    vLocalPos = position;
-    float pulse = sin(uTime * 1.6 + position.y * 3.0) * (0.018 + uHover * 0.015);
-    vec3 displaced = position + normal * pulse;
-
-    vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+    vUv = uv;
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vNormalWorld = normalize(mat3(modelMatrix) * normal);
     vViewDir = normalize(cameraPosition - worldPos.xyz);
-
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
 
-const FRAGMENT_SHADER = /* glsl */ `
+const DECK_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uHover;
   uniform vec3 uBaseColor;
+  uniform vec3 uTraceColor;
   uniform vec3 uAccentColor;
-  uniform vec3 uRimColor;
+  varying vec2 vUv;
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
-  varying vec3 vLocalPos;
 
   void main() {
+    vec2 centered = vUv - 0.5;
+    float dist = length(centered) * 2.0;
+
+    vec2 gridUv = vUv * 22.0;
+    float gx = smoothstep(0.93, 0.985, abs(sin(gridUv.x * 3.14159)));
+    float gy = smoothstep(0.93, 0.985, abs(sin(gridUv.y * 3.14159)));
+    float traceGrid = max(gx, gy) * 0.24;
+
+    float ring1 = smoothstep(0.014, 0.0, abs(dist - 0.36));
+    float ring2 = smoothstep(0.012, 0.0, abs(dist - 0.64));
+    float ring3 = smoothstep(0.015, 0.0, abs(dist - 0.92));
+
+    float wave = 0.5 + 0.5 * sin(dist * 14.0 - uTime * 1.4);
+    float pulseBand = smoothstep(0.76, 0.99, wave) * (traceGrid * 2.0 + ring1 + ring2);
+
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(vViewDir);
-    vec3 L = normalize(vec3(0.6, 0.8, 0.5));
+    float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.5);
 
-    // Half-Lambert diffuse + Fresnel-Schlick rim
-    float NdotL = max(0.0, dot(N, L)) * 0.5 + 0.5;
-    float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.6);
+    vec3 col = uBaseColor;
+    col = mix(col, uTraceColor, clamp(traceGrid + ring1 * 0.45 + ring2 * 0.4, 0.0, 1.0));
+    col += uAccentColor * (pulseBand * (0.28 + uHover * 0.22) + ring3 * 0.35 + fresnel * 0.16);
 
-    // Subtle sweeping energy scan band
-    float scan = smoothstep(0.35, 0.95, sin(vLocalPos.y * 5.0 - uTime * 2.2) * 0.5 + 0.5);
-
-    vec3 col = mix(uBaseColor, uAccentColor, NdotL * 0.55 + scan * 0.25);
-    col += uRimColor * fresnel * (0.75 + uHover * 0.45);
-
-    float alpha = clamp(0.18 + fresnel * 0.48 + scan * 0.1, 0.0, 0.72);
+    float alpha = smoothstep(1.02, 0.95, dist) * 0.96;
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
-function HardwareCoreScene({ hovered, reducedMotion, isMobile }) {
-  const groupRef = useRef(null);
-  const scaleFactorRef = useRef(reducedMotion ? 1 : 0.84);
-  const ringARef = useRef(null);
-  const ringBRef = useRef(null);
-  const sensorGroupARef = useRef(null);
-  const sensorGroupBRef = useRef(null);
-  const sensorGroupCRef = useRef(null);
-  const packetARef = useRef(null);
-  const packetBRef = useRef(null);
-  const packetCRef = useRef(null);
-  const pointsRef = useRef(null);
+const HALO_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormalWorld;
+  varying vec3 vViewDir;
 
-  const shaderUniforms = useMemo(
+  void main() {
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vNormalWorld = normalize(mat3(modelMatrix) * normal);
+    vViewDir = normalize(cameraPosition - worldPos.xyz);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const HALO_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uIntensity;
+  uniform float uTime;
+  uniform vec3 uPrimaryColor;
+  uniform vec3 uRimColor;
+  varying vec3 vNormalWorld;
+  varying vec3 vViewDir;
+
+  void main() {
+    vec3 N = normalize(vNormalWorld);
+    vec3 V = normalize(vViewDir);
+    float fresnel = pow(1.0 - max(0.0, dot(N, V)), 2.8);
+    float pulse = 0.88 + 0.12 * sin(uTime * 2.2);
+    vec3 col = mix(uPrimaryColor, uRimColor, fresnel * 0.85);
+    float alpha = clamp(fresnel * uIntensity * pulse * 0.65, 0.0, 0.72);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/** Safely cross-reference cached inventory stock if user has visited /inventory */
+function enrichCatalogWithCachedStock(catalog) {
+  try {
+    const raw = localStorage.getItem("cachedProducts");
+    if (!raw) return catalog.map((item) => ({ ...item, isLiveStock: false }));
+    const products = JSON.parse(raw);
+    if (!Array.isArray(products) || products.length === 0) {
+      return catalog.map((item) => ({ ...item, isLiveStock: false }));
+    }
+    return catalog.map((item) => {
+      const keyword = item.name.split(" ")[0].toLowerCase();
+      const match = products.find((p) =>
+        p.name?.toLowerCase().includes(keyword)
+      );
+      if (match && typeof match.quantityAvailable === "number") {
+        const q = match.quantityAvailable;
+        return {
+          ...item,
+          qty: q,
+          status: q <= 0 ? "Out of Stock" : q <= 10 ? "Low Stock" : "In Stock",
+          isLiveStock: true,
+        };
+      }
+      return { ...item, isLiveStock: false };
+    });
+  } catch {
+    return catalog.map((item) => ({ ...item, isLiveStock: false }));
+  }
+}
+
+/** Smoothly glides camera + OrbitControls target when selecting an item or category */
+function CameraRig({
+  controlsRef,
+  activeCategory,
+  selectedItem,
+  transitionKey,
+  isMobile,
+}) {
+  const { camera } = useThree();
+  const isTransitioningRef = useRef(false);
+  const desiredPosRef = useRef(new THREE.Vector3(0, 2.2, isMobile ? 7.2 : 6.2));
+  const desiredTargetRef = useRef(new THREE.Vector3(0, 0.15, 0));
+
+  useEffect(() => {
+    if (selectedItem) {
+      const [x, y, z] = selectedItem.position;
+      desiredTargetRef.current.set(x, y, z);
+      desiredPosRef.current.set(
+        x + (x >= 0 ? 1.05 : -1.05),
+        y + 1.05,
+        z + (z >= 0 ? 2.15 : -2.15)
+      );
+      isTransitioningRef.current = true;
+      return;
+    }
+
+    const cat =
+      CATEGORIES.find((c) => c.id === activeCategory) || CATEGORIES[0];
+    const zoomScale = isMobile ? 1.18 : 1;
+    desiredPosRef.current.set(
+      cat.focusPos[0] * zoomScale,
+      cat.focusPos[1] * zoomScale,
+      cat.focusPos[2] * zoomScale
+    );
+    desiredTargetRef.current.set(...cat.focusTarget);
+    isTransitioningRef.current = true;
+  }, [activeCategory, selectedItem, transitionKey, isMobile]);
+
+  useFrame((_, delta) => {
+    if (!isTransitioningRef.current || !controlsRef.current) return;
+    const dt = Math.min(delta, 0.05);
+
+    camera.position.x = THREE.MathUtils.damp(
+      camera.position.x,
+      desiredPosRef.current.x,
+      5,
+      dt
+    );
+    camera.position.y = THREE.MathUtils.damp(
+      camera.position.y,
+      desiredPosRef.current.y,
+      5,
+      dt
+    );
+    camera.position.z = THREE.MathUtils.damp(
+      camera.position.z,
+      desiredPosRef.current.z,
+      5,
+      dt
+    );
+
+    const tgt = controlsRef.current.target;
+    tgt.x = THREE.MathUtils.damp(tgt.x, desiredTargetRef.current.x, 5.5, dt);
+    tgt.y = THREE.MathUtils.damp(tgt.y, desiredTargetRef.current.y, 5.5, dt);
+    tgt.z = THREE.MathUtils.damp(tgt.z, desiredTargetRef.current.z, 5.5, dt);
+    controlsRef.current.update();
+
+    if (
+      camera.position.distanceTo(desiredPosRef.current) < 0.05 &&
+      tgt.distanceTo(desiredTargetRef.current) < 0.05
+    ) {
+      isTransitioningRef.current = false;
+    }
+  });
+
+  return null;
+}
+
+/** Interactive wrapper for each hardware module in the 3D ecosystem */
+function EcosystemModule({
+  item,
+  isHovered,
+  isSelected,
+  isDimmed,
+  onHover,
+  onSelect,
+  reducedMotion,
+}) {
+  const groupRef = useRef(null);
+  const scaleRef = useRef(reducedMotion ? item.scale : item.scale * 0.7);
+  const yOffsetRef = useRef(reducedMotion ? 0 : -0.3);
+  const glowRef = useRef(0);
+  const ringRef = useRef(null);
+  const mountTimeRef = useRef(null);
+
+  const haloUniforms = useMemo(
     () => ({
+      uIntensity: { value: 0 },
       uTime: { value: 0 },
-      uHover: { value: 0 },
-      uBaseColor: { value: new THREE.Color("#312e81") },
-      uAccentColor: { value: new THREE.Color("#4f46e5") },
+      uPrimaryColor: { value: new THREE.Color("#4f46e5") },
       uRimColor: { value: new THREE.Color("#a3e635") },
     }),
     []
   );
 
-  // Curved 3D jumper wires connecting the central telemetry core to 3 IoT sensor modules
-  const wireHarness = useMemo(() => {
-    const specs = [
-      {
-        id: "ultrasonic-vcc",
-        color: "#a3e635",
-        points: [
-          [0.72, 0.22, 0.28],
-          [1.18, 0.72, 0.56],
-          [1.56, 0.62, 0.52],
-          [1.82, 0.48, 0.42],
-        ],
-        hasPacket: true,
-      },
-      {
-        id: "ultrasonic-sig",
-        color: "#6366f1",
-        points: [
-          [0.74, 0.08, 0.34],
-          [1.22, -0.14, 0.62],
-          [1.6, 0.22, 0.52],
-          [1.82, 0.42, 0.46],
-        ],
-      },
-      {
-        id: "mcu-spi",
-        color: "#a3e635",
-        points: [
-          [-0.72, 0.24, -0.16],
-          [-1.16, 0.82, -0.42],
-          [-1.52, 0.76, -0.38],
-          [-1.76, 0.58, -0.34],
-        ],
-        hasPacket: true,
-      },
-      {
-        id: "mcu-gnd",
-        color: "#cbd5e1",
-        points: [
-          [-0.74, 0.1, -0.22],
-          [-1.18, 0.05, -0.52],
-          [-1.56, 0.34, -0.44],
-          [-1.76, 0.52, -0.38],
-        ],
-      },
-      {
-        id: "env-i2c",
-        color: "#6366f1",
-        points: [
-          [0.14, -0.74, 0.32],
-          [0.52, -1.16, 0.78],
-          [0.36, -1.48, 0.94],
-          [0.2, -1.58, 0.92],
-        ],
-        hasPacket: true,
-      },
-      {
-        id: "env-pwr",
-        color: "#a3e635",
-        points: [
-          [0.02, -0.76, 0.26],
-          [-0.24, -1.18, 0.68],
-          [-0.02, -1.48, 0.88],
-          [0.16, -1.58, 0.92],
-        ],
-      },
-    ];
+  useFrame((state, delta) => {
+    if (!groupRef.current) return;
+    if (mountTimeRef.current === null) {
+      mountTimeRef.current = state.clock.elapsedTime;
+    }
 
-    return specs.map((spec) => {
-      const curve = new THREE.CatmullRomCurve3(
-        spec.points.map(([x, y, z]) => new THREE.Vector3(x, y, z))
-      );
+    const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+    const elapsed = t - mountTimeRef.current;
+    haloUniforms.uTime.value = t;
+
+    // Smoothly compute 4-state selection glow (Normal -> Hover -> Selected -> Camera Zoom)
+    const camDist = state.camera.position.distanceTo(groupRef.current.position);
+    const zoomFactor = isSelected
+      ? THREE.MathUtils.clamp(1.3 - (camDist - 2.2) * 0.18, 0.75, 1.18)
+      : 1;
+    const targetGlow = isSelected
+      ? 0.92 * zoomFactor
+      : isHovered
+        ? 0.34
+        : 0;
+    glowRef.current = THREE.MathUtils.damp(glowRef.current, targetGlow, 4.5, dt);
+    haloUniforms.uIntensity.value = glowRef.current;
+
+    if (ringRef.current) {
+      ringRef.current.visible = glowRef.current > 0.02;
+      ringRef.current.material.opacity = glowRef.current * 0.75;
+      ringRef.current.scale.setScalar(0.92 + glowRef.current * 0.14);
+    }
+
+    if (reducedMotion) {
+      const s = isDimmed ? item.scale * 0.72 : isSelected || isHovered ? item.scale * 1.1 : item.scale;
+      groupRef.current.scale.setScalar(s);
+      groupRef.current.position.set(...item.position);
+      return;
+    }
+
+    const unlocked = elapsed >= item.delay;
+    const baseTarget = isDimmed
+      ? item.scale * 0.72
+      : isSelected
+        ? item.scale * 1.2
+        : isHovered
+          ? item.scale * 1.1
+          : item.scale;
+
+    const targetScale = unlocked ? baseTarget : item.scale * 0.7;
+    const targetY = unlocked
+      ? isSelected
+        ? 0.18
+        : isHovered
+          ? 0.09
+          : isDimmed
+            ? -0.08
+            : 0
+      : -0.3;
+
+    scaleRef.current = THREE.MathUtils.damp(scaleRef.current, targetScale, 5.5, dt);
+    yOffsetRef.current = THREE.MathUtils.damp(yOffsetRef.current, targetY, 5.0, dt);
+
+    const floatY = isDimmed
+      ? 0
+      : Math.sin(t * 0.95 + item.phase) * item.floatAmp;
+
+    groupRef.current.position.set(
+      item.position[0],
+      item.position[1] + yOffsetRef.current + floatY,
+      item.position[2]
+    );
+    groupRef.current.scale.setScalar(scaleRef.current);
+
+    // Subtle inspection presentation rotation when selected
+    const targetRotY = isSelected
+      ? item.rotation[1] + Math.sin(t * 0.75) * 0.12
+      : item.rotation[1];
+    groupRef.current.rotation.y = THREE.MathUtils.damp(
+      groupRef.current.rotation.y,
+      targetRotY,
+      4.0,
+      dt
+    );
+  });
+
+  const active = isHovered || isSelected;
+
+  return (
+    <group
+      ref={groupRef}
+      position={item.position}
+      rotation={item.rotation}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = "pointer";
+        onHover(item.id);
+      }}
+      onPointerOut={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = "auto";
+        onHover(null);
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(item.id);
+      }}
+    >
+      <HardwareModelMesh modelType={item.modelType} active={active} />
+
+      {/* Controlled GLSL Fresnel Rim & Halo Aura (visible on hover / selection) */}
+      <mesh scale={1.18}>
+        <sphereGeometry args={[0.56, 20, 16]} />
+        <shaderMaterial
+          vertexShader={HALO_VERTEX_SHADER}
+          fragmentShader={HALO_FRAGMENT_SHADER}
+          uniforms={haloUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+
+      {/* Luminous Pedestal Inspection Ring */}
+      <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} position={[0, -0.09, 0]}>
+        <torusGeometry args={[0.52, 0.014, 8, 36]} />
+        <meshBasicMaterial color="#a3e635" transparent opacity={0} />
+      </mesh>
+
+      {/* Integrated lightweight hover tooltip (shown when hovered & not yet clicked) */}
+      {isHovered && !isSelected && (
+        <Html
+          position={[0, 0.52, 0]}
+          center
+          distanceFactor={5.6}
+          className="pointer-events-none select-none"
+        >
+          <div className="rounded-xl border border-[#a3e635]/60 bg-[#070b14]/95 px-2.5 py-1.5 text-left shadow-lg backdrop-blur-md whitespace-nowrap">
+            <p className="text-[9px] font-mono uppercase tracking-wider text-[#a3e635]">
+              {item.sku} · {item.qty} in stock
+            </p>
+            <p className="text-[11px] font-bold text-white font-display">
+              {item.name}
+            </p>
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+/** Precision-engineered 5-layer lab display platform with instanced standoffs & markers */
+function LabDisplayPlatform({
+  isMobile,
+  deckUniforms,
+  chassisMatRef,
+  plinthMatRef,
+  pedestalMatRef,
+  bezelMatRef,
+}) {
+  const feetRef = useRef(null);
+  const markersRef = useRef(null);
+  const standoffsRef = useRef(null);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+
+    if (feetRef.current) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        dummy.position.set(Math.cos(a) * 2.72, -0.155, Math.sin(a) * 2.72);
+        dummy.rotation.set(0, -a, 0);
+        dummy.updateMatrix();
+        feetRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      feetRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (markersRef.current) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        dummy.position.set(Math.cos(a) * 2.46, 0.042, Math.sin(a) * 2.46);
+        dummy.rotation.set(0, -a, 0);
+        dummy.updateMatrix();
+        markersRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      markersRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (standoffsRef.current) {
+      const offsets = [
+        [-0.64, 0.06, -0.4],
+        [0.64, 0.06, -0.4],
+        [-0.64, 0.06, 0.4],
+        [0.64, 0.06, 0.4],
+      ];
+      offsets.forEach(([x, y, z], idx) => {
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        standoffsRef.current.setMatrixAt(idx, dummy.matrix);
+      });
+      standoffsRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, []);
+
+  const segs = isMobile ? 36 : 64;
+
+  return (
+    <group position={[0, -0.09, 0]}>
+      {/* Layer 1: Machined 12-Sided Isolation Plinth */}
+      <mesh position={[0, -0.115, 0]}>
+        <cylinderGeometry args={[2.8, 2.94, 0.075, 12]} />
+        <meshStandardMaterial
+          ref={plinthMatRef}
+          color="#0f172a"
+          metalness={0.55}
+          roughness={0.38}
+        />
+      </mesh>
+
+      {/* 8 Instanced Anodized Standoff Feet */}
+      <instancedMesh ref={feetRef} args={[null, null, 8]}>
+        <cylinderGeometry args={[0.09, 0.11, 0.045, 10]} />
+        <meshStandardMaterial color="#312e81" metalness={0.75} roughness={0.28} />
+      </instancedMesh>
+
+      {/* Layer 2: Primary Brushed Aluminum / Graphite Chassis */}
+      <mesh position={[0, -0.028, 0]}>
+        <cylinderGeometry args={[2.62, 2.76, 0.11, segs]} />
+        <meshStandardMaterial
+          ref={chassisMatRef}
+          color="#111827"
+          metalness={0.76}
+          roughness={0.28}
+        />
+      </mesh>
+
+      {/* Layer 3: Recessed Chamfered Indigo Bezel + Lime Perimeter Light Channel */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <torusGeometry args={[2.62, 0.024, 10, segs]} />
+        <meshStandardMaterial
+          ref={bezelMatRef}
+          color="#4f46e5"
+          metalness={0.82}
+          roughness={0.22}
+        />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.036, 0]}>
+        <torusGeometry args={[2.53, 0.009, 8, segs]} />
+        <meshBasicMaterial color="#a3e635" transparent opacity={0.52} />
+      </mesh>
+
+      {/* Layer 4: GLSL Precision Circuit & Calibration Deck */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.034, 0]}>
+        <circleGeometry args={[2.53, segs]} />
+        <shaderMaterial
+          vertexShader={DECK_VERTEX_SHADER}
+          fragmentShader={DECK_FRAGMENT_SHADER}
+          uniforms={deckUniforms}
+          transparent
+        />
+      </mesh>
+
+      {/* 12 Instanced Perimeter Calibration Index Markers */}
+      <instancedMesh ref={markersRef} args={[null, null, 12]}>
+        <boxGeometry args={[0.08, 0.016, 0.028]} />
+        <meshStandardMaterial color="#a3e635" metalness={0.4} roughness={0.3} />
+      </instancedMesh>
+
+      {/* Layer 5: Elevated Central SBC Mounting Pad + 4 Brass Standoffs */}
+      <mesh position={[0, 0.055, 0]}>
+        <cylinderGeometry args={[0.9, 0.98, 0.042, 32]} />
+        <meshStandardMaterial
+          ref={pedestalMatRef}
+          color="#162032"
+          metalness={0.55}
+          roughness={0.34}
+        />
+      </mesh>
+      <instancedMesh ref={standoffsRef} args={[null, null, 4]}>
+        <cylinderGeometry args={[0.028, 0.028, 0.08, 8]} />
+        <meshStandardMaterial color="#e2b857" metalness={0.9} roughness={0.2} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/** Complete 3D IoT Hardware Inventory Ecosystem Scene */
+function InventoryEcosystemScene({
+  catalog,
+  hovered,
+  isDark,
+  activeCategory,
+  hoveredId,
+  setHoveredId,
+  selectedId,
+  setSelectedId,
+  selectedItem,
+  transitionKey,
+  reducedMotion,
+  isMobile,
+}) {
+  const controlsRef = useRef(null);
+  const pulseRefs = useRef([]);
+  const inspectLightRef = useRef(null);
+  const ambientLightRef = useRef(null);
+  const hemiLightRef = useRef(null);
+  const keyLightRef = useRef(null);
+  const fillLightRef = useRef(null);
+  const rimLightRef = useRef(null);
+  const chassisMatRef = useRef(null);
+  const plinthMatRef = useRef(null);
+  const pedestalMatRef = useRef(null);
+  const bezelMatRef = useRef(null);
+  const themeBlendRef = useRef(isDark ? 1 : 0);
+
+  const themePalette = useMemo(
+    () => ({
+      darkBase: new THREE.Color("#0b101b"),
+      lightBase: new THREE.Color("#e8edf5"),
+      darkTrace: new THREE.Color("#312e81"),
+      lightTrace: new THREE.Color("#6366f1"),
+      darkAccent: new THREE.Color("#a3e635"),
+      lightAccent: new THREE.Color("#65a30d"),
+      darkChassis: new THREE.Color("#111827"),
+      lightChassis: new THREE.Color("#d5dde8"),
+      darkPlinth: new THREE.Color("#090d16"),
+      lightPlinth: new THREE.Color("#b8c4d4"),
+      darkPedestal: new THREE.Color("#162032"),
+      lightPedestal: new THREE.Color("#edf2f7"),
+      darkBezel: new THREE.Color("#4f46e5"),
+      lightBezel: new THREE.Color("#4338ca"),
+    }),
+    []
+  );
+
+  const deckUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uHover: { value: 0 },
+      uBaseColor: { value: new THREE.Color("#0b101b") },
+      uTraceColor: { value: new THREE.Color("#312e81") },
+      uAccentColor: { value: new THREE.Color("#a3e635") },
+    }),
+    []
+  );
+
+  // Subtle circuit pathways radiating from central SBC to surrounding hardware clusters
+  const pathways = useMemo(() => {
+    const endpoints = [
+      [-1.45, 0.25, 0.72],
+      [1.45, 0.3, 0.65],
+      [-1.38, 0.36, -0.88],
+      [0.55, 0.24, -1.46],
+      [-0.28, 0.28, 1.48],
+      [1.68, 0.45, -0.38],
+    ];
+    return endpoints.map((end, i) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(end[0] * 0.24, 0.04, end[2] * 0.24),
+        new THREE.Vector3(end[0] * 0.62, -0.02, end[2] * 0.62),
+        new THREE.Vector3(...end),
+      ]);
       return {
-        ...spec,
+        phase: i * 0.17,
         curve,
-        geometry: new THREE.TubeGeometry(curve, isMobile ? 12 : 24, 0.02, 6, false),
+        geometry: new THREE.TubeGeometry(curve, isMobile ? 10 : 18, 0.011, 6, false),
       };
     });
   }, [isMobile]);
 
   useEffect(() => {
-    return () => {
-      wireHarness.forEach((wire) => wire.geometry.dispose());
-    };
-  }, [wireHarness]);
-
-  const particlePositions = useMemo(() => {
-    const count = isMobile ? 24 : 88;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = 1.9 + ((i * 37) % 100) * 0.015;
-      const theta = (i * 2.39996) % (Math.PI * 2);
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = r * Math.cos(phi);
-    }
-    return positions;
-  }, [isMobile]);
+    return () => pathways.forEach((p) => p.geometry.dispose());
+  }, [pathways]);
 
   useFrame((state, delta) => {
-    if (reducedMotion) return;
-
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    shaderUniforms.uTime.value += dt;
-    shaderUniforms.uHover.value = THREE.MathUtils.lerp(
-      shaderUniforms.uHover.value,
-      hovered ? 1 : 0,
+    deckUniforms.uTime.value = t;
+    deckUniforms.uHover.value = THREE.MathUtils.lerp(
+      deckUniforms.uHover.value,
+      hovered || selectedId || hoveredId ? 1 : 0,
       dt * 4
     );
 
-    if (groupRef.current) {
-      const baseScale = isMobile ? 0.88 : 1.02;
-      scaleFactorRef.current = THREE.MathUtils.damp(
-        scaleFactorRef.current,
-        1,
+    if (!reducedMotion) {
+      pathways.forEach((p, idx) => {
+        const mesh = pulseRefs.current[idx];
+        if (mesh) {
+          p.curve.getPointAt((t * 0.32 + p.phase) % 1, mesh.position);
+        }
+      });
+    }
+
+    // Smoothly transition all platform materials, GLSL deck, and studio lighting on Light/Dark mode toggle
+    themeBlendRef.current = THREE.MathUtils.damp(
+      themeBlendRef.current,
+      isDark ? 1 : 0,
+      5.0,
+      dt
+    );
+    const tb = themeBlendRef.current;
+
+    deckUniforms.uBaseColor.value.lerpColors(themePalette.lightBase, themePalette.darkBase, tb);
+    deckUniforms.uTraceColor.value.lerpColors(themePalette.lightTrace, themePalette.darkTrace, tb);
+    deckUniforms.uAccentColor.value.lerpColors(themePalette.lightAccent, themePalette.darkAccent, tb);
+
+    if (chassisMatRef.current) {
+      chassisMatRef.current.color.lerpColors(themePalette.lightChassis, themePalette.darkChassis, tb);
+    }
+    if (plinthMatRef.current) {
+      plinthMatRef.current.color.lerpColors(themePalette.lightPlinth, themePalette.darkPlinth, tb);
+    }
+    if (pedestalMatRef.current) {
+      pedestalMatRef.current.color.lerpColors(themePalette.lightPedestal, themePalette.darkPedestal, tb);
+    }
+    if (bezelMatRef.current) {
+      bezelMatRef.current.color.lerpColors(themePalette.lightBezel, themePalette.darkBezel, tb);
+    }
+
+    if (ambientLightRef.current) {
+      ambientLightRef.current.intensity = THREE.MathUtils.lerp(1.18, 0.62, tb);
+    }
+    if (hemiLightRef.current) {
+      hemiLightRef.current.intensity = THREE.MathUtils.lerp(0.95, 0.35, tb);
+    }
+    if (keyLightRef.current) {
+      keyLightRef.current.intensity = THREE.MathUtils.lerp(1.75, 1.35, tb);
+    }
+    if (fillLightRef.current) {
+      fillLightRef.current.intensity = THREE.MathUtils.lerp(0.72, 1.1, tb);
+    }
+    if (rimLightRef.current) {
+      rimLightRef.current.intensity = THREE.MathUtils.lerp(0.58, 0.95, tb);
+    }
+
+    // Dynamic inspection rim light tracking the selected component
+    if (inspectLightRef.current) {
+      const targetPos = selectedItem
+        ? selectedItem.position
+        : [0, 1.5, 0];
+      inspectLightRef.current.position.x = THREE.MathUtils.damp(
+        inspectLightRef.current.position.x,
+        targetPos[0] + 0.4,
+        5,
+        dt
+      );
+      inspectLightRef.current.position.y = THREE.MathUtils.damp(
+        inspectLightRef.current.position.y,
+        targetPos[1] + 1.15,
+        5,
+        dt
+      );
+      inspectLightRef.current.position.z = THREE.MathUtils.damp(
+        inspectLightRef.current.position.z,
+        targetPos[2] + 0.55,
+        5,
+        dt
+      );
+      inspectLightRef.current.intensity = THREE.MathUtils.damp(
+        inspectLightRef.current.intensity,
+        selectedItem ? 1.85 : 0,
         4.5,
         dt
       );
-      groupRef.current.scale.setScalar(baseScale * scaleFactorRef.current);
-
-      const targetX = state.pointer.y * 0.28;
-      const targetY = state.pointer.x * 0.36;
-      groupRef.current.rotation.x = THREE.MathUtils.lerp(
-        groupRef.current.rotation.x,
-        targetX,
-        dt * 3.5
-      );
-      groupRef.current.rotation.y = THREE.MathUtils.lerp(
-        groupRef.current.rotation.y,
-        targetY + t * 0.22,
-        dt * 3.5
-      );
-    }
-
-    if (ringARef.current) {
-      ringARef.current.rotation.z += dt * (hovered ? 0.65 : 0.32);
-    }
-    if (ringBRef.current) {
-      ringBRef.current.rotation.z -= dt * (hovered ? 0.5 : 0.25);
-    }
-    if (sensorGroupARef.current) {
-      sensorGroupARef.current.rotation.z = Math.sin(t * 1.1) * 0.08;
-    }
-    if (sensorGroupBRef.current) {
-      sensorGroupBRef.current.rotation.x = Math.cos(t * 0.95) * 0.08;
-    }
-    if (sensorGroupCRef.current) {
-      sensorGroupCRef.current.rotation.y += dt * 0.5;
-    }
-
-    // Animate telemetry packets flowing along the 3 primary sensor wires
-    const speed = hovered ? 0.65 : 0.38;
-    if (packetARef.current && wireHarness[0]) {
-      wireHarness[0].curve.getPointAt((t * speed) % 1, packetARef.current.position);
-    }
-    if (packetBRef.current && wireHarness[2]) {
-      wireHarness[2].curve.getPointAt(
-        (t * speed + 0.33) % 1,
-        packetBRef.current.position
-      );
-    }
-    if (packetCRef.current && wireHarness[4]) {
-      wireHarness[4].curve.getPointAt(
-        (t * speed + 0.66) % 1,
-        packetCRef.current.position
-      );
-    }
-
-    if (pointsRef.current) {
-      pointsRef.current.rotation.y += dt * 0.08;
     }
   });
 
   return (
     <>
-      <ambientLight intensity={0.65} />
-      <pointLight position={[3, 3, 4]} intensity={1.4} color="#a3e635" />
-      <pointLight position={[-3, -2, -2]} intensity={1.1} color="#4f46e5" />
+      {/* Dual Light/Dark Studio Lighting Rig + Dynamic Selection Inspection Light */}
+      <ambientLight ref={ambientLightRef} intensity={isDark ? 0.62 : 1.18} />
+      <hemisphereLight
+        ref={hemiLightRef}
+        args={["#ffffff", isDark ? "#05070c" : "#cbd5e1", isDark ? 0.35 : 0.95]}
+      />
+      <directionalLight ref={keyLightRef} position={[5, 7, 5]} intensity={isDark ? 1.35 : 1.75} color="#ffffff" />
+      <pointLight ref={fillLightRef} position={[-4, 3, 3]} intensity={isDark ? 1.1 : 0.72} color="#6366f1" />
+      <pointLight ref={rimLightRef} position={[4, 2, -3]} intensity={isDark ? 0.95 : 0.58} color="#a3e635" />
+      <pointLight
+        ref={inspectLightRef}
+        position={[0, 1.5, 0]}
+        intensity={0}
+        distance={3.6}
+        color="#bef264"
+      />
 
-      <group ref={groupRef} scale={isMobile ? 0.88 : 1.02}>
-        {/* Custom GLSL Shader Core */}
-        <mesh>
-          <icosahedronGeometry args={[0.96, isMobile ? 1 : 2]} />
-          <shaderMaterial
-            vertexShader={VERTEX_SHADER}
-            fragmentShader={FRAGMENT_SHADER}
-            uniforms={shaderUniforms}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
+      <OrbitControls
+        ref={controlsRef}
+        enableDamping
+        dampingFactor={0.07}
+        enablePan={false}
+        enableZoom={!isMobile && hovered}
+        minDistance={2.6}
+        maxDistance={8.8}
+        maxPolarAngle={Math.PI / 2.1}
+        minPolarAngle={0.25}
+      />
 
-        {/* Relatable Central IoT Lab Hub / Motherboard Core */}
-        <group rotation={[0.18, 0.25, 0]}>
-          {/* Main Indigo Controller PCB */}
-          <mesh>
-            <boxGeometry args={[1.18, 0.1, 0.92]} />
-            <meshStandardMaterial
-              color="#1e1b4b"
-              metalness={0.5}
-              roughness={0.32}
-            />
-          </mesh>
-          {/* PCB Trace Silkscreen Border */}
-          <mesh position={[0, 0.055, 0]}>
-            <boxGeometry args={[1.12, 0.01, 0.86]} />
-            <meshBasicMaterial
-              color="#a3e635"
-              wireframe
-              transparent
-              opacity={0.4}
-            />
-          </mesh>
-          {/* Central Raised SoC / Microcontroller Die */}
-          <mesh position={[0, 0.09, 0]}>
-            <boxGeometry args={[0.42, 0.08, 0.42]} />
-            <meshStandardMaterial
-              color="#312e81"
-              emissive="#4f46e5"
-              emissiveIntensity={0.65}
-              metalness={0.75}
-              roughness={0.2}
-            />
-          </mesh>
-          {/* Metallic Heat-Spreader Cap */}
-          <mesh position={[0, 0.135, 0]}>
-            <boxGeometry args={[0.26, 0.02, 0.26]} />
-            <meshStandardMaterial
-              color="#cbd5e1"
-              metalness={0.9}
-              roughness={0.18}
-            />
-          </mesh>
-          {/* Female Pin Header Strips (where jumper wires plug in) */}
-          {[-0.38, 0.38].map((z) => (
-            <mesh key={z} position={[0, 0.085, z]}>
-              <boxGeometry args={[0.92, 0.07, 0.1]} />
-              <meshStandardMaterial
-                color="#0b101b"
-                metalness={0.3}
-                roughness={0.6}
-              />
-            </mesh>
-          ))}
-          {/* Gold/Lime Pin Contacts along Header */}
-          {[-0.36, -0.18, 0, 0.18, 0.36].map((x) => (
-            <group key={x}>
-              <mesh position={[x, 0.13, 0.38]}>
-                <cylinderGeometry args={[0.014, 0.014, 0.04, 8]} />
-                <meshStandardMaterial color="#a3e635" metalness={0.8} roughness={0.2} />
-              </mesh>
-              <mesh position={[x, 0.13, -0.38]}>
-                <cylinderGeometry args={[0.014, 0.014, 0.04, 8]} />
-                <meshStandardMaterial color="#a3e635" metalness={0.8} roughness={0.2} />
-              </mesh>
-            </group>
-          ))}
-          {/* 2.4GHz Wi-Fi / Telemetry Antenna */}
-          <group position={[-0.46, 0.26, -0.32]}>
-            <mesh>
-              <cylinderGeometry args={[0.024, 0.032, 0.42, 12]} />
-              <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
-            </mesh>
-            <mesh position={[0, 0.22, 0]}>
-              <sphereGeometry args={[0.032, 10, 10]} />
-              <meshBasicMaterial color="#a3e635" />
-            </mesh>
-          </group>
-          {/* USB-C Power Connector */}
-          <mesh position={[0.56, 0.07, 0]}>
-            <boxGeometry args={[0.14, 0.08, 0.24]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.9} roughness={0.18} />
-          </mesh>
-        </group>
+      <CameraRig
+        controlsRef={controlsRef}
+        activeCategory={activeCategory}
+        selectedItem={selectedItem}
+        transitionKey={transitionKey}
+        isMobile={isMobile}
+      />
 
-        {/* Precision Wireframe Cage */}
-        <mesh>
-          <icosahedronGeometry args={[1.05, 1]} />
-          <meshBasicMaterial
-            color="#a3e635"
-            wireframe
-            transparent
-            opacity={0.42}
-          />
-        </mesh>
+      {/* Precision-Engineered 5-Layer Lab Display Platform */}
+      <LabDisplayPlatform
+        isMobile={isMobile}
+        deckUniforms={deckUniforms}
+        chassisMatRef={chassisMatRef}
+        plinthMatRef={plinthMatRef}
+        pedestalMatRef={pedestalMatRef}
+        bezelMatRef={bezelMatRef}
+      />
 
-        {/* Orbital Telemetry Ring A */}
-        <mesh ref={ringARef} rotation={[Math.PI / 3, 0.35, 0]}>
-          <torusGeometry args={[1.52, 0.018, 10, isMobile ? 36 : 72]} />
-          <meshBasicMaterial color="#6366f1" transparent opacity={0.68} />
-        </mesh>
-
-        {/* Orbital Telemetry Ring B */}
-        <mesh ref={ringBRef} rotation={[-Math.PI / 3.4, -0.4, 0]}>
-          <torusGeometry args={[1.8, 0.014, 10, isMobile ? 36 : 72]} />
-          <meshBasicMaterial color="#a3e635" transparent opacity={0.55} />
-        </mesh>
-
-        {/* 3D Curved Jumper Wires */}
-        {wireHarness.map((wire) => (
-          <mesh key={wire.id} geometry={wire.geometry}>
-            <meshStandardMaterial
-              color={wire.color}
-              emissive={wire.color}
-              emissiveIntensity={0.25}
-              metalness={0.35}
-              roughness={0.35}
-            />
-          </mesh>
-        ))}
-
-        {/* Live Data-Packet Pulses Traveling Along Wires */}
-        <mesh ref={packetARef}>
-          <sphereGeometry args={[0.048, 10, 10]} />
-          <meshBasicMaterial color="#bef264" />
-        </mesh>
-        <mesh ref={packetBRef}>
-          <sphereGeometry args={[0.048, 10, 10]} />
-          <meshBasicMaterial color="#bef264" />
-        </mesh>
-        <mesh ref={packetCRef}>
-          <sphereGeometry args={[0.048, 10, 10]} />
-          <meshBasicMaterial color="#a3e635" />
-        </mesh>
-
-        {/* Sensor 1: Ultrasonic / LiDAR Rangefinder Module */}
-        <group
-          ref={sensorGroupARef}
-          position={[1.86, 0.45, 0.44]}
-          rotation={[0.2, -0.55, 0.12]}
-        >
-          <mesh>
-            <boxGeometry args={[0.52, 0.28, 0.05]} />
-            <meshStandardMaterial color="#1e1b4b" metalness={0.5} roughness={0.3} />
-          </mesh>
-          {[-0.14, 0.14].map((x) => (
-            <group key={x} position={[x, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
-              <mesh>
-                <cylinderGeometry args={[0.095, 0.095, 0.12, 16]} />
-                <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-              </mesh>
-              <mesh position={[0, 0.055, 0]}>
-                <cylinderGeometry args={[0.068, 0.068, 0.02, 16]} />
-                <meshStandardMaterial
-                  color="#0b101b"
-                  emissive="#a3e635"
-                  emissiveIntensity={0.85}
-                />
-              </mesh>
-            </group>
-          ))}
-        </group>
-
-        {/* Sensor 2: ESP32 / MCU Compute Node */}
-        <group
-          ref={sensorGroupBRef}
-          position={[-1.82, 0.55, -0.36]}
-          rotation={[0.35, 0.5, -0.15]}
-        >
-          <mesh>
-            <boxGeometry args={[0.54, 0.05, 0.34]} />
-            <meshStandardMaterial color="#1e1b4b" metalness={0.45} roughness={0.35} />
-          </mesh>
-          <mesh position={[-0.1, 0.055, 0]}>
-            <boxGeometry args={[0.2, 0.06, 0.2]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.2} />
-          </mesh>
-          <mesh position={[0.14, 0.045, 0]}>
-            <boxGeometry args={[0.12, 0.04, 0.12]} />
+      {/* Illuminated Circuit Bus Pathways */}
+      {pathways.map((p, idx) => (
+        <group key={idx}>
+          <mesh geometry={p.geometry}>
             <meshStandardMaterial
               color="#4f46e5"
-              emissive="#a3e635"
-              emissiveIntensity={0.75}
+              emissive="#312e81"
+              emissiveIntensity={0.35}
             />
           </mesh>
-          {[-0.18, -0.06, 0.06, 0.18].map((x) => (
-            <mesh key={x} position={[x, -0.05, 0.13]}>
-              <cylinderGeometry args={[0.012, 0.012, 0.09, 6]} />
-              <meshStandardMaterial color="#a3e635" metalness={0.7} roughness={0.25} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Sensor 3: Environmental / Optical Telemetry Pod */}
-        <group ref={sensorGroupCRef} position={[0.18, -1.62, 0.92]}>
-          <mesh>
-            <cylinderGeometry args={[0.2, 0.22, 0.1, 6]} />
-            <meshStandardMaterial color="#312e81" metalness={0.65} roughness={0.25} />
-          </mesh>
-          <mesh position={[0, 0.08, 0]}>
-            <sphereGeometry args={[0.12, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial
-              color="#4f46e5"
-              emissive="#6366f1"
-              emissiveIntensity={0.65}
-              metalness={0.4}
-              roughness={0.2}
-            />
-          </mesh>
-          <mesh position={[0.13, 0.07, 0]}>
-            <sphereGeometry args={[0.032, 8, 8]} />
+          <mesh ref={(el) => (pulseRefs.current[idx] = el)}>
+            <sphereGeometry args={[0.025, 8, 8]} />
             <meshBasicMaterial color="#a3e635" />
           </mesh>
         </group>
+      ))}
 
-        {/* Subtle Orbital Node Particles */}
-        <points ref={pointsRef}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              args={[particlePositions, 3]}
-            />
-          </bufferGeometry>
-          <pointsMaterial
-            color="#a3e635"
-            size={0.044}
-            transparent
-            opacity={0.75}
-            sizeAttenuation
+      {/* 28 Interactive IoT Hardware Components */}
+      {catalog.map((item) => {
+        const categoryMismatch =
+          activeCategory !== "all" && item.category !== activeCategory;
+        const selectionMismatch = selectedId && selectedId !== item.id;
+        return (
+          <EcosystemModule
+            key={item.id}
+            item={item}
+            isHovered={hoveredId === item.id}
+            isSelected={selectedId === item.id}
+            isDimmed={categoryMismatch || selectionMismatch}
+            onHover={setHoveredId}
+            onSelect={(id) =>
+              setSelectedId((prev) => (prev === id ? null : id))
+            }
+            reducedMotion={reducedMotion}
           />
-        </points>
-      </group>
+        );
+      })}
     </>
   );
 }
@@ -520,13 +798,47 @@ class WebGLErrorBoundary extends Component {
 }
 
 export default function HeroHardwareCanvas({ hovered = false, className = "" }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef(null);
   const inView = useInView(containerRef, { margin: "120px" });
+
   const [glReady, setGlReady] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [hoveredId, setHoveredId] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [transitionKey, setTransitionKey] = useState(0);
   const [isMobile] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 768
   );
+
+  const catalog = useMemo(() => enrichCatalogWithCachedStock(INVENTORY_CATALOG), []);
+  const selectedItem = useMemo(
+    () => catalog.find((item) => item.id === selectedId) || null,
+    [catalog, selectedId]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = { all: catalog.length };
+    catalog.forEach((item) => {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    });
+    return counts;
+  }, [catalog]);
+
+  const handleCategorySelect = (catId) => {
+    setActiveCategory(catId);
+    setSelectedId(null);
+    setTransitionKey((k) => k + 1);
+  };
+
+  const handleReset = () => {
+    setActiveCategory("all");
+    setSelectedId(null);
+    setHoveredId(null);
+    setTransitionKey((k) => k + 1);
+  };
 
   if (prefersReducedMotion) {
     return null;
@@ -536,29 +848,133 @@ export default function HeroHardwareCanvas({ hovered = false, className = "" }) 
     <WebGLErrorBoundary>
       <div
         ref={containerRef}
-        aria-hidden="true"
-        className={`pointer-events-none select-none transition-opacity duration-700 ease-out ${
+        className={`relative select-none transition-opacity duration-700 ease-out ${
           glReady ? "opacity-100" : "opacity-0"
         } ${className}`}
       >
+        {/* Top Touch-Friendly Category Filter Pills */}
+        <div className="absolute top-1 left-1 right-1 z-20 flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
+          {CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.id && !selectedId;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleCategorySelect(cat.id)}
+                className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? "border-[#84cc16] bg-[#a3e635] text-slate-950 shadow-xs"
+                    : "border-indigo-950/15 dark:border-slate-700/80 bg-white/80 dark:bg-[#070b14]/85 text-slate-700 dark:text-slate-300 hover:border-indigo-500/50"
+                }`}
+              >
+                {cat.label} ({categoryCounts[cat.id] || 0})
+              </button>
+            );
+          })}
+          {(activeCategory !== "all" || selectedId) && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold border border-indigo-500/40 bg-indigo-950 text-[#a3e635] hover:bg-indigo-900 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+
+        {/* 3D Canvas with ACESFilmic Tone Mapping & Sharp DPR */}
         <Canvas
           frameloop={inView ? "always" : "never"}
-          dpr={isMobile ? 1 : [1, 1.5]}
-          camera={{ position: [0, 0, 5.75], fov: 42 }}
+          dpr={isMobile ? [1, 1.5] : [1, 2]}
+          camera={{ position: [0, 2.2, isMobile ? 7.2 : 6.2], fov: 40 }}
           gl={{
             alpha: true,
-            antialias: !isMobile,
+            antialias: true,
             powerPreference: "high-performance",
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
           }}
+          onPointerMissed={() => setSelectedId(null)}
           onCreated={() => requestAnimationFrame(() => setGlReady(true))}
-          style={{ background: "transparent" }}
+          style={{ background: "transparent", touchAction: "pan-y" }}
         >
-          <HardwareCoreScene
+          <InventoryEcosystemScene
+            catalog={catalog}
             hovered={hovered}
+            isDark={isDark}
+            activeCategory={activeCategory}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            selectedId={selectedId}
+            setSelectedId={setSelectedId}
+            selectedItem={selectedItem}
+            transitionKey={transitionKey}
             reducedMotion={!!prefersReducedMotion}
             isMobile={isMobile}
           />
         </Canvas>
+
+        {/* Compact Component Information Panel when clicked/tapped */}
+        <AnimatePresence>
+          {selectedItem && (
+            <Motion.div
+              key={selectedItem.id}
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-auto absolute bottom-10 right-2 left-2 sm:left-auto sm:w-72 z-20 rounded-2xl border border-[#a3e635]/55 bg-white/95 dark:bg-[#070b14]/95 p-3.5 shadow-xl shadow-indigo-950/25 backdrop-blur-md"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-indigo-700 dark:text-[#a3e635]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#a3e635]" />
+                    SKU: {selectedItem.sku}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white font-display">
+                    {selectedItem.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Close component details"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                {selectedItem.description}
+              </p>
+
+              <div className="mt-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono">
+                <span className="text-slate-600 dark:text-slate-400">
+                  {selectedItem.categoryLabel}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                    Stock: {selectedItem.qty}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
+                      selectedItem.status === "Low Stock"
+                        ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                        : "bg-[#a3e635]/25 text-slate-900 dark:text-[#bef264]"
+                    }`}
+                  >
+                    {selectedItem.status}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-1 text-[9px] font-mono text-slate-400 dark:text-slate-500">
+                {selectedItem.isLiveStock ? "Synced with lab inventory cache" : "Demonstration lab stock"}
+              </p>
+            </Motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </WebGLErrorBoundary>
   );
