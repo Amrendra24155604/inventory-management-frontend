@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   Check,
-  Home,
-  Info,
-  Layers,
   LogOut,
-  Mail,
-  ShieldAlert,
-  User,
   UserCircle,
   X,
 } from "lucide-react";
 import { clearAuthData, authenticatedFetch } from "../../utils/auth.js";
 import { TiltCard } from "@/components/ui/tilt-card";
+import {
+  SidebarHomeIcon,
+  SidebarWorkflowIcon,
+  SidebarAboutIcon,
+  SidebarContactIcon,
+  SidebarProfileIcon,
+  SidebarAdminShieldIcon,
+  SidebarLeaveRoleIcon,
+} from "@/components/svg/SidebarIcons";
 
 const NAV_SECTION_ITEMS = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "workflow", label: "Workflow", icon: Layers },
-  { id: "about", label: "About", icon: Info },
-  { id: "contact", label: "Contact", icon: Mail },
+  { id: "home", label: "Home", icon: SidebarHomeIcon },
+  { id: "workflow", label: "Workflow", icon: SidebarWorkflowIcon },
+  { id: "about", label: "About", icon: SidebarAboutIcon },
+  { id: "contact", label: "Contact", icon: SidebarContactIcon },
 ];
 
 const listVariants = {
@@ -52,9 +55,85 @@ const itemVariants = {
   },
 };
 
+function SidebarItemButton({
+  icon,
+  label,
+  isActive,
+  onClick,
+  badge,
+  dangerHover = false,
+  prefersReducedMotion = false,
+  className = "",
+}) {
+  const IconComp = icon;
+  return (
+    <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
+      <Motion.button
+        type="button"
+        whileHover={prefersReducedMotion ? undefined : { x: 3 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+        onClick={onClick}
+        className={`group relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635] ${isActive
+          ? "text-indigo-950 dark:text-slate-950 font-semibold"
+          : "text-slate-700 hover:text-slate-950 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/60"
+          } ${className}`}
+      >
+        {isActive && (
+          <Motion.span
+            layoutId="sidebar-active-pill"
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="absolute inset-0 rounded-xl bg-indigo-100/95 dark:bg-[#a3e635] -z-0 shadow-xs"
+          />
+        )}
+
+        {/* Subtle Active Left Indicator */}
+        {isActive && (
+          <span
+            aria-hidden="true"
+            className="relative z-10 w-1 h-4 rounded-full bg-indigo-600 dark:bg-slate-950 -ml-1"
+          />
+        )}
+
+        {/* Clean Borderless Icon with Smooth Color & Scale Transitions */}
+        <span
+          className={`relative z-10 inline-flex items-center justify-center flex-shrink-0 transition-all duration-200 group-hover:scale-110 ${
+            isActive
+              ? "text-indigo-700 dark:text-slate-950"
+              : dangerHover
+                ? "text-slate-600 dark:text-slate-300 group-hover:text-rose-600 dark:group-hover:text-rose-400"
+                : "text-slate-600 dark:text-slate-300 group-hover:text-indigo-700 dark:group-hover:text-[#a3e635]"
+          }`}
+        >
+          <IconComp active={isActive} className="w-[19px] h-[19px]" />
+        </span>
+
+        <span className="relative z-10 truncate">{label}</span>
+
+        {badge !== undefined && badge !== null ? (
+          <span className="relative z-10 ml-auto px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#a3e635] text-slate-950 tabular-nums">
+            {badge}
+          </span>
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`relative z-10 ml-auto text-xs transition-all duration-200 ${isActive
+              ? "opacity-90 translate-x-0"
+              : "opacity-0 -translate-x-1 group-hover:opacity-70 group-hover:translate-x-0"
+              }`}
+          >
+            →
+          </span>
+        )}
+      </Motion.button>
+    </Motion.div>
+  );
+}
+
 function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
   const API_PORT = import.meta.env.VITE_API_PORT;
   const navigate = useNavigate();
+  const location = useLocation();
   const drawerRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -196,17 +275,6 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
     )}&background=312e81&color=fff`
     : null;
 
-  const linkBase =
-    "relative flex items-center gap-2.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-sm font-medium transition-colors w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:focus-visible:ring-[#a3e635]";
-  const linkInactive =
-    "text-slate-600 hover:text-slate-950 hover:bg-slate-100/90 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/70";
-
-  const sectionBtnClass = (id) =>
-    `${linkBase} ${activeSection === id
-      ? "text-indigo-900 dark:text-slate-950 font-semibold"
-      : linkInactive
-    }`;
-
   return (
     <>
       <AnimatePresence>
@@ -323,111 +391,54 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
               </TiltCard>
             </div>
 
-        {/* Staggered 3D Navigation Links */}
-        <Motion.nav
-          variants={prefersReducedMotion ? undefined : listVariants}
-          initial="closed"
-          animate="open"
-          exit="closed"
-          className="relative z-10 flex-1 px-3.5 sm:px-4 py-3 sm:py-4 pb-6 space-y-1 overflow-y-auto overscroll-contain"
-        >
-          {NAV_SECTION_ITEMS.map((navItem) => {
-            const NavIcon = navItem.icon;
-            const isActive = activeSection === navItem.id;
-            return (
-              <Motion.div
-                key={navItem.id}
-                variants={prefersReducedMotion ? undefined : itemVariants}
-              >
-                <Motion.button
-                  type="button"
-                  whileHover={prefersReducedMotion ? undefined : { x: 4, scale: 1.015 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            {/* Staggered 3D Navigation Links */}
+            <Motion.nav
+              variants={prefersReducedMotion ? undefined : listVariants}
+              initial="closed"
+              animate="open"
+              exit="closed"
+              className="relative z-10 flex-1 px-3.5 sm:px-4 py-3 sm:py-4 pb-6 space-y-1 overflow-y-auto overscroll-contain"
+            >
+              {NAV_SECTION_ITEMS.map((navItem) => (
+                <SidebarItemButton
+                  key={navItem.id}
+                  icon={navItem.icon}
+                  label={navItem.label}
+                  isActive={location.pathname === "/" && activeSection === navItem.id}
+                  prefersReducedMotion={prefersReducedMotion}
                   onClick={() => {
                     onNavClick(navItem.id);
                     onClose();
                   }}
-                  className={`group ${sectionBtnClass(navItem.id)}`}
-                >
-                  {isActive && (
-                    <Motion.span
-                      layoutId="sidebar-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-indigo-100/90 dark:bg-[#a3e635] -z-0 shadow-xs"
-                    />
-                  )}
-                  <span
-                    className={`relative z-10 inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                      isActive
-                        ? "bg-indigo-600 text-white dark:bg-slate-950 dark:text-[#a3e635]"
-                        : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 group-hover:bg-indigo-600/10 group-hover:text-indigo-700 dark:group-hover:bg-[#a3e635]/15 dark:group-hover:text-[#a3e635]"
-                    }`}
-                  >
-                    <NavIcon
-                      className="w-3.5 h-3.5 flex-shrink-0"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span className="relative z-10">{navItem.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`relative z-10 ml-auto text-xs transition-all duration-200 ${
-                      isActive
-                        ? "opacity-90 translate-x-0"
-                        : "opacity-0 -translate-x-1 group-hover:opacity-70 group-hover:translate-x-0"
-                    }`}
-                  >
-                    →
-                  </span>
-                </Motion.button>
-              </Motion.div>
-            );
-          })}
+                />
+              ))}
 
-          {/* Account & Role Actions */}
-          <div className="mt-5 border-t border-slate-200/80 dark:border-slate-800/80 pt-5 space-y-1.5">
-            <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
-              <Motion.button
-                type="button"
-                whileHover={prefersReducedMotion ? undefined : { x: 4, scale: 1.015 }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                onClick={() => {
-                  navigate("/profile");
-                  onClose();
-                }}
-                className={sectionBtnClass("profile")}
-              >
-                <User className="relative z-10 w-4 h-4 flex-shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                <span className="relative z-10">Profile</span>
-              </Motion.button>
-            </Motion.div>
+              {/* Account & Role Actions */}
+              <div className="mt-4 border-t border-slate-200/80 dark:border-slate-800/80 pt-4 space-y-1.5">
+                <SidebarItemButton
+                  icon={SidebarProfileIcon}
+                  label="Profile"
+                  isActive={location.pathname === "/profile"}
+                  prefersReducedMotion={prefersReducedMotion}
+                  onClick={() => {
+                    navigate("/profile");
+                    onClose();
+                  }}
+                />
 
                 {user?.role === "admin" ? (
                   <>
-                    <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
-                      <Motion.button
-                        type="button"
-                        whileHover={prefersReducedMotion ? undefined : { x: 4, scale: 1.015 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                        onClick={() => {
-                          navigate("/admin/requests");
-                          onClose();
-                        }}
-                        className={sectionBtnClass("admin-requests")}
-                      >
-                        <ShieldAlert className="relative z-10 w-4 h-4 flex-shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                        <span className="relative z-10">View Admin Requests</span>
-                        {adminRequests.length > 0 && (
-                          <span className="relative z-10 ml-auto px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#a3e635] text-slate-950 tabular-nums">
-                            {adminRequests.length}
-                          </span>
-                        )}
-                      </Motion.button>
-                    </Motion.div>
+                    <SidebarItemButton
+                      icon={SidebarAdminShieldIcon}
+                      label="View Admin Requests"
+                      isActive={location.pathname === "/admin/requests"}
+                      badge={adminRequests.length > 0 ? adminRequests.length : null}
+                      prefersReducedMotion={prefersReducedMotion}
+                      onClick={() => {
+                        navigate("/admin/requests");
+                        onClose();
+                      }}
+                    />
 
                     {adminRequests.length > 0 && (
                       <ul className="space-y-2 py-2 text-xs">
@@ -507,42 +518,31 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
                       </ul>
                     )}
 
-                    <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
-                      <Motion.button
-                        type="button"
-                        whileHover={prefersReducedMotion ? undefined : { x: 4, scale: 1.015 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                        onClick={() => {
-                          setShowLeaveConfirm(true);
-                          onClose();
-                        }}
-                        className={sectionBtnClass("leave-admin")}
-                      >
-                        <LogOut className="relative z-10 w-4 h-4 flex-shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                        <span className="relative z-10">Leave Admin Role</span>
-                      </Motion.button>
-                    </Motion.div>
+                    <SidebarItemButton
+                      icon={SidebarLeaveRoleIcon}
+                      label="Leave Admin Role"
+                      isActive={false}
+                      dangerHover
+                      prefersReducedMotion={prefersReducedMotion}
+                      onClick={() => {
+                        setShowLeaveConfirm(true);
+                        onClose();
+                      }}
+                    />
                   </>
                 ) : (
                   user && (
                     <>
-                      <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
-                        <Motion.button
-                          type="button"
-                          whileHover={prefersReducedMotion ? undefined : { x: 4, scale: 1.015 }}
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                          transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                          onClick={() => {
-                            handleAdminRequest();
-                            onClose();
-                          }}
-                          className={sectionBtnClass("request-admin")}
-                        >
-                          <ShieldAlert className="relative z-10 w-4 h-4 flex-shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                          <span className="relative z-10">Request Admin Access</span>
-                        </Motion.button>
-                      </Motion.div>
+                      <SidebarItemButton
+                        icon={SidebarAdminShieldIcon}
+                        label="Request Admin Access"
+                        isActive={false}
+                        prefersReducedMotion={prefersReducedMotion}
+                        onClick={() => {
+                          handleAdminRequest();
+                          onClose();
+                        }}
+                      />
                       {adminRequestMessage && (
                         <p className="mt-1.5 text-xs text-indigo-700 dark:text-[#a3e635] px-3 font-medium">
                           {adminRequestMessage}
@@ -552,26 +552,26 @@ function Sidebar({ isOpen, onClose, user, activeSection, onNavClick }) {
                   )
                 )}
 
-            {user && (
-              <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
-                <Motion.button
-                  type="button"
-                  whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 26 }}
-                  onClick={() => {
-                    setShowLogoutConfirm(true);
-                    onClose();
-                  }}
-                  className="flex items-center justify-center gap-2 px-3.5 py-2.5 w-full rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors mt-4 cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Sign Out</span>
-                </Motion.button>
-              </Motion.div>
-            )}
-          </div>
-        </Motion.nav>
+                {user && (
+                  <Motion.div variants={prefersReducedMotion ? undefined : itemVariants}>
+                    <Motion.button
+                      type="button"
+                      whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 26 }}
+                      onClick={() => {
+                        setShowLogoutConfirm(true);
+                        onClose();
+                      }}
+                      className="group flex items-center justify-center gap-2 px-3.5 py-2.5 w-full rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors mt-4 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </Motion.button>
+                  </Motion.div>
+                )}
+              </div>
+            </Motion.nav>
           </Motion.aside>
         )}
       </AnimatePresence>

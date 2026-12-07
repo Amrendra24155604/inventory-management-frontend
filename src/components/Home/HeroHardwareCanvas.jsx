@@ -363,7 +363,7 @@ function EcosystemModule({
         >
           <div className="rounded-xl border border-[#a3e635]/60 bg-[#070b14]/95 px-2.5 py-1.5 text-left shadow-lg backdrop-blur-md whitespace-nowrap">
             <p className="text-[9px] font-mono uppercase tracking-wider text-[#a3e635]">
-              {item.sku} · {item.qty} in stock
+              {item.sku} · {item.categoryLabel}
             </p>
             <p className="text-[11px] font-bold text-white font-display">
               {item.name}
@@ -954,24 +954,10 @@ export default function HeroHardwareCanvas({ hovered = false, className = "" }) 
                 <span className="text-slate-600 dark:text-slate-400">
                   {selectedItem.categoryLabel}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
-                    Stock: {selectedItem.qty}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
-                      selectedItem.status === "Low Stock"
-                        ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
-                        : "bg-[#a3e635]/25 text-slate-900 dark:text-[#bef264]"
-                    }`}
-                  >
-                    {selectedItem.status}
-                  </span>
-                </div>
+                <span className="text-indigo-700 dark:text-[#a3e635] font-semibold">
+                  {selectedItem.sku}
+                </span>
               </div>
-              <p className="mt-1 text-[9px] font-mono text-slate-400 dark:text-slate-500">
-                {selectedItem.isLiveStock ? "Synced with lab inventory cache" : "Demonstration lab stock"}
-              </p>
             </Motion.div>
           )}
         </AnimatePresence>
