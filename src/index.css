@@ -84,7 +84,8 @@
 
 html {
   transition: background-color 0.3s ease, color 0.3s ease;
-  overscroll-behavior: none;
+  overscroll-behavior-y: auto;
+  overscroll-behavior-x: none;
   /* Must stay auto so CSS smooth scrolling never fights Lenis or ScrollTrigger */
   scroll-behavior: auto !important;
 }
@@ -250,7 +251,8 @@ section[id] {
 html,
 body {
   overflow-x: clip;
-  overscroll-behavior: none;
+  overscroll-behavior-y: auto;
+  overscroll-behavior-x: none;
 }
 
 body {
