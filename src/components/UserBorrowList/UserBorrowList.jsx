@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { subscribeBackendReconnect } from "../../utils/backendLifecycle.js";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardSkeletonGrid } from "@/components/ui/skeleton";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -59,17 +60,22 @@ export default function BorrowList() {
   const API_PORT = import.meta.env.VITE_API_PORT;
 
   useEffect(() => {
-    authenticatedFetch(`${API_PORT}/api/v1/auth/my`)
-      .then((res) => res.json())
-      .then((data) => {
-        const list = data?.data || [];
-        setRequests(list);
-        try {
-          localStorage.setItem("cachedMyBorrows", JSON.stringify(list));
-        } catch {}
-      })
-      .catch((err) => console.error("Failed to fetch borrow requests:", err))
-      .finally(() => setIsLoading(false));
+    const loadBorrows = () => {
+      authenticatedFetch(`${API_PORT}/api/v1/auth/my`)
+        .then((res) => res.json())
+        .then((data) => {
+          const list = data?.data || [];
+          setRequests(list);
+          try {
+            localStorage.setItem("cachedMyBorrows", JSON.stringify(list));
+          } catch {}
+        })
+        .catch((err) => console.error("Failed to fetch borrow requests:", err))
+        .finally(() => setIsLoading(false));
+    };
+
+    loadBorrows();
+    return subscribeBackendReconnect(loadBorrows);
   }, [API_PORT]);
 
   const openReturnForm = (request) => {

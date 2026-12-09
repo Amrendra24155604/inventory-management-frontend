@@ -1,8 +1,13 @@
-const API_PORT = (import.meta.env.VITE_API_PORT || "http://localhost:8000").trim();
+import {
+  ensureBackendReady,
+  getBackendStatus,
+} from "./backendLifecycle.js";
+
+const API_PORT = (import.meta.env?.VITE_API_PORT || "http://localhost:8000").trim();
 
 let refreshPromise = null;
 let currentUserPromise = null;
-let wakePromise = null;
+let authVerified = false;
 
 const logPerf = (label, startTime, extra = "") => {
   const elapsed = (performance.now() - startTime).toFixed(1);
@@ -35,10 +40,13 @@ export const setCachedUser = (user) => {
   }
 };
 
+export const isAuthVerified = () => authVerified;
+
 /**
  * Clear all local auth credentials & cache
  */
 export const clearAuthData = () => {
+  authVerified = false;
   localStorage.removeItem("accessToken");
   localStorage.removeItem("refreshToken");
   localStorage.removeItem("cachedUser");
@@ -48,26 +56,10 @@ export const clearAuthData = () => {
 };
 
 /**
- * Non-blocking background wake-up ping for Render free-tier cold starts.
- * Runs at most once per page session.
+ * Non-blocking single-flight wake-up & readiness verification for Render cold starts.
  */
 export const wakeBackend = () => {
-  if (wakePromise) return wakePromise;
-  const t0 = performance.now();
-
-  wakePromise = fetch(`${API_PORT}/api/v1/healthcheck/`, {
-    method: "GET",
-  })
-    .then((res) => {
-      logPerf("healthcheck (Render wake-up)", t0, `status ${res.status}`);
-      return res.ok;
-    })
-    .catch(() => {
-      logPerf("healthcheck (Render wake-up)", t0, "network error");
-      return false;
-    });
-
-  return wakePromise;
+  return ensureBackendReady();
 };
 
 /**
@@ -142,6 +134,13 @@ export const refreshAuthToken = async () => {
  * and a strict single-retry guard to prevent infinite refresh loops.
  */
 export const authenticatedFetch = async (url, options = {}) => {
+  if (getBackendStatus() !== "ready") {
+    const ready = await ensureBackendReady();
+    if (!ready) {
+      throw new Error("Backend server is currently unavailable");
+    }
+  }
+
   const token = localStorage.getItem("accessToken");
   const headers = {
     ...options.headers,
@@ -186,6 +185,13 @@ export const fetchCurrentUser = async () => {
   const t0 = performance.now();
   currentUserPromise = (async () => {
     try {
+      const ready = await ensureBackendReady();
+      if (!ready) {
+        authVerified = false;
+        logPerf("fetchCurrentUser", t0, "backend unavailable (cached display only)");
+        return getCachedUser();
+      }
+
       const res = await authenticatedFetch(
         `${API_PORT}/api/v1/auth/current-user`,
         { method: "POST" }
@@ -198,7 +204,7 @@ export const fetchCurrentUser = async () => {
       }
 
       if (!res.ok) {
-        // Preserve cached user during transient 5xx / Render cold-start errors
+        authVerified = false;
         logPerf("fetchCurrentUser", t0, `transient status ${res.status}`);
         return getCachedUser();
       }
@@ -206,6 +212,7 @@ export const fetchCurrentUser = async () => {
       const data = await res.json();
       const user = data?.data || null;
       if (user) {
+        authVerified = true;
         setCachedUser(user);
         logPerf("fetchCurrentUser", t0, "verified");
       } else {
@@ -214,6 +221,7 @@ export const fetchCurrentUser = async () => {
       }
       return user;
     } catch (err) {
+      authVerified = false;
       console.error("fetchCurrentUser error:", err);
       logPerf("fetchCurrentUser", t0, "offline fallback");
       return getCachedUser();

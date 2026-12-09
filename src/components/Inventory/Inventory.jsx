@@ -10,6 +10,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { authenticatedFetch } from "../../utils/auth.js";
+import { subscribeBackendReconnect } from "../../utils/backendLifecycle.js";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
@@ -56,19 +57,24 @@ export default function Inventory() {
   const quantityRefs = useRef({});
 
   useEffect(() => {
-    authenticatedFetch(`${API_PORT}/api/v1/auth/productList`)
-      .then((res) => res.json())
-      .then((data) => {
-        const list = data?.data || data || [];
-        setProducts(list);
-        try {
-          localStorage.setItem("cachedProducts", JSON.stringify(list));
-        } catch {}
-      })
-      .catch((err) => console.error("Failed to fetch products:", err))
-      .finally(() => setIsLoading(false));
+    const loadInventory = () => {
+      authenticatedFetch(`${API_PORT}/api/v1/auth/productList`)
+        .then((res) => res.json())
+        .then((data) => {
+          const list = data?.data || data || [];
+          setProducts(list);
+          try {
+            localStorage.setItem("cachedProducts", JSON.stringify(list));
+          } catch {}
+        })
+        .catch((err) => console.error("Failed to fetch products:", err))
+        .finally(() => setIsLoading(false));
 
-    fetchBorrowedRequests();
+      fetchBorrowedRequests();
+    };
+
+    loadInventory();
+    return subscribeBackendReconnect(loadInventory);
   }, [API_PORT]);
 
   const fetchBorrowedRequests = () => {

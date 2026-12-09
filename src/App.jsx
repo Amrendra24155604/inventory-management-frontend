@@ -10,6 +10,7 @@ import { FloatingDock } from "./components/Floating-docs/Floating-docs.jsx";
 import ShapeGrid from "./components/ShapeGrid/ShapeGrid.jsx";
 import { RouteTransition } from "./components/Motion/RouteTransition.jsx";
 import { Toaster } from "./components/ui/sonner.jsx";
+import { BackendStatusBanner } from "./components/ui/backend-status-banner.jsx";
 import AiWorkflowIllustration from "./components/AiWorkflowTest/AiWorkflowIllustration.jsx";
 import {
   Users,
@@ -20,6 +21,10 @@ import {
 } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
 import { getCachedUser, fetchCurrentUser, wakeBackend } from "./utils/auth.js";
+import {
+  initBackendLifecycle,
+  subscribeBackendReconnect,
+} from "./utils/backendLifecycle.js";
 
 import Teams from "./components/Teams/Teams.jsx";
 import AdminProductPage from "./components/AdminProductList/AdminProductPage.jsx";
@@ -183,6 +188,7 @@ function AppShell({ user }) {
         hoverFillColor="rgba(163, 230, 53, 0.14)"
       />
       {!hideChrome && <Header user={user} />}
+      <BackendStatusBanner />
 
       <main
         className={`flex-1 ${
@@ -244,9 +250,13 @@ function App() {
 
   useEffect(() => {
     const t0 = performance.now();
-    wakeBackend();
+    const cleanupLifecycle = initBackendLifecycle();
 
     const loadUser = async () => {
+      const ready = await wakeBackend();
+      if (!ready) {
+        return;
+      }
       const currentUser = await fetchCurrentUser();
       setUser(currentUser);
       console.info(
@@ -254,6 +264,17 @@ function App() {
       );
     };
     loadUser();
+
+    const unsubReconnect = subscribeBackendReconnect(() => {
+      fetchCurrentUser().then((currentUser) => {
+        setUser(currentUser);
+      });
+    });
+
+    return () => {
+      cleanupLifecycle();
+      unsubReconnect();
+    };
   }, []);
 
   return (
